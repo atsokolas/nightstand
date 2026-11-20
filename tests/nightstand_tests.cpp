@@ -1,0 +1,352 @@
+#include <QJsonArray>
+#include <QPainter>
+#include <QPdfWriter>
+#include <QProcess>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+#include "cli.h"
+#include "document.h"
+#include "library.h"
+#include "model.h"
+#include "reader.h"
+#include "theme.h"
+#include "translator.h"
+
+// Noeis as the tests want it: each path answers what `answers` holds (or 404),
+// a beat later, as the network would; every request is written down.
+class FakeNoeis : public Transport {
+public:
+    struct Sent { QString method, path; QJsonObject body; };
+    bool online = true, signedIn = true;
+    QHash<QString, QPair<int, QJsonObject>> answers;
+    QList<Sent> sent;
+
+    bool connected() const override { return signedIn; }
+    void send(const QString &method, const QString &path, const QJsonObject &body, Done done) override {
+        sent.append({method, path, body});
+        const auto answer = online ? answers.value(method + " " + path, {404, {{"error", "Not found."}}}) : qMakePair(0, QJsonObject());
+        QTimer::singleShot(0, this, [done, answer] { done(answer.first, answer.second); });
+    }
+    void upload(const QString &, Done done) override { send("POST", "/api/import/files", {}, done); }
+    int count(const QString &method, const QString &path) const {
+        return std::count_if(sent.begin(), sent.end(), [&](const Sent &s) { return s.method == method && s.path == path; });
+    }
+};
+
+static QJsonObject article(const QString &title, const QStringList &paragraphs) {
+    QString html;
+    for (const auto &p : paragraphs) html += "<p>" + p + "</p>";
+    return {{"title", title}, {"siteName", "Essays"}, {"content", html}};
+}
+
+static const QStringList Essay{"The first paragraph sets the table.", "The second asks for patience.",
+                               "The third is the one worth keeping.", "The fourth ends it."};
+
+class NightstandTests : public QObject {
+    Q_OBJECT
+
+private slots:
+    // ---- The decisions, as the plugin's Model.js makes them.
+    void blocksReadLikeThePlugin() {
+        const auto blocks = Model::blocksOf(
+            "<h2>On <em>slow</em> reading</h2><p>First &amp; best.<br>Still first.</p>"
+            "<blockquote><p>Read less.</p></blockquote><ul><li>One</li><li>Two</li></ul><script>x()</script><div>Loose text</div>");
+        QStringList seen;
+        for (const auto &b : blocks) seen << b.kind + ":" + b.text;
+        QCOMPARE(seen, QStringList({"heading:On slow reading", "paragraph:First & best.", "paragraph:Still first.",
+                                    "quote:Read less.", "item:One", "item:Two", "paragraph:Loose text"}));
+        QCOMPARE(Model::blocksOf("A pasted line.\n\nAnother.").size(), 2);
+        const auto markup = Model::blocksOf("<p>Look<img src=\"https://example.com/x.png\">here</p><p>&lt;img src=x&gt;</p>");
+        QCOMPARE(markup[0].text, QString("Look here"));
+        QCOMPARE(markup[1].text, QString("<img src=x>"));
+    }
+
+    void textIsClippedAndQuiet() {
+        const QString loud = Model::clip(QString("On\u202e Slow\u0007 Reading\n") + QString("very ").repeated(200), Model::TitleChars);
+        QVERIFY(loud.startsWith("On Slow Reading very"));
+        QVERIFY(loud.size() <= Model::TitleChars + 1 && loud.endsWith("…"));
+        QString many;
+        for (int i = 0; i < Model::MaxBlocks + 5; ++i) many += "<p>x</p>";
+        QCOMPARE(Model::blocksOf(many).size(), Model::MaxBlocks);
+        QVERIFY(Model::problem(500, {{"error", QString("<b>x</b>\u0007").repeated(100)}}).size() <= Model::TitleChars + 1);
+    }
+
+    void onlyHttpsLeavesTheMachine() {
+        QCOMPARE(Model::httpsOr("https://staging.noeis.io/", Model::Api), QString("https://staging.noeis.io"));
+        for (const char *url : {"http://example.com", "javascript:alert(1)", "file:///etc/passwd", "https://", "https://a b", ""})
+            QCOMPARE(Model::httpsOr(url, Model::Api), Model::Api);
+    }
+
+    void nightstandRowsAndProblems() {
+        const auto rows = Model::nightstandRows({{"items", QJsonArray{
+            QJsonObject{{"_id", "a1"}, {"title", "The slow web"}, {"siteName", "Stratechery"}, {"minutes", 40}},
+            QJsonObject{{"_id", "a2"}, {"title", ""}, {"author", "Robin Sloan"}, {"minutes", 6}}}}});
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows[1].title, QString("Untitled"));
+        QCOMPARE(rows[1].detail, QString("Robin Sloan"));
+        QVERIFY(Model::nightstandRows({}).isEmpty());
+        QVERIFY(Model::problem(0).contains("could not be reached"));
+        QVERIFY(Model::problem(401).contains("Connect from the Noeis mark"));
+        QCOMPARE(Model::problem(500, {{"error", "Failed."}}), QString("Failed."));
+    }
+
+    // A place round-trips, and the web's own anchors (a sentence inside a
+    // paragraph, or a passage running past one) find their paragraph.
+    void placesAreFoundAgain() {
+        const auto blocks = Model::pieceFrom(article("A", Essay)).blocks;
+        const QJsonObject place = Model::placeAt(blocks, 2);
+        QCOMPARE(place["anchor"].toObject()["prefix"].toString(), Essay[1]);
+        QCOMPARE(place["anchor"].toObject()["startOffsetApprox"].toInt(), int(Essay[0].size() + Essay[1].size() + 2));
+        QCOMPARE(place["ratio"].toDouble(), 2.0 / 3);
+        QCOMPARE(Model::cursorFor(blocks, place), 2);
+        QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "asks for patience"}}}, {"ratio", 0.0}}), 1);
+        QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", Essay[3] + " And more after."}}}}), 3);
+        QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "nowhere"}}}, {"ratio", 1.0}}), 3);
+    }
+
+    // ---- The theme and the language.
+    void themeWearsThePalette() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/theme");
+        write(dir.path() + "/theme/colors.toml", "accent = \"#112233\"\nbackground = \"#FFFFFF\"\nforeground = \"#000000\"\nlighter_background = \"#eeeeee\"\n");
+        Theme theme(dir.path());
+        QCOMPARE(theme.accent(), QString("#112233"));
+        QCOMPARE(theme.background(), QString("#ffffff"));
+        QCOMPARE(theme.selection(), QString("#eeeeee"));
+        QCOMPARE(theme.accentForeground(), QString("white"));
+        write(dir.path() + "/theme/colors.toml", "accent = \"#7aa2f7\"\n");
+        QTRY_COMPARE(theme.background(), QString("#1a1b26"));
+    }
+
+    void translatorFollowsTheLanguageFile() {
+        QTemporaryDir dir;
+        write(dir.path() + "/language", "pt-BR\n");
+        write(dir.path() + "/pt.json", R"({"Kept.": "Guardado."})");
+        Translator translator(dir.path() + "/language", dir.path());
+        QCOMPARE(translator.translate("Reader", "Kept."), QString("Guardado."));
+        QVERIFY(translator.translate("Reader", "Opening…").isNull());
+    }
+
+    // ---- The outbox.
+    void theOutboxWaitsForNoeis() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.online = false;
+        noeis.answers["POST /articles/a1/highlights"] = {200, {{"highlight", QJsonObject{}}}};
+        noeis.answers["PUT /api/articles/a1/reading-state"] = {200, {}};
+        Library library(&noeis, dir.path());
+        QSignalSpy stuck(&library, &Library::stuck);
+        library.keep("a1", "a1", {{"text", "Worth keeping."}});
+        QTRY_COMPARE(stuck.size(), 1);
+        QCOMPARE(stuck[0][0].toInt(), 0);
+        library.stop("a1", "a1", {{"ratio", 0.5}}, 3);
+        library.stop("a1", "a1", {{"ratio", 0.6}}, 4);
+        QCOMPARE(library.waiting(), 2);          // the keep, and only the latest place
+        QCOMPARE(library.place("a1"), 4);
+
+        QTRY_COMPARE(stuck.size(), 2);           // the place tried too, and stopped
+        noeis.online = true;
+        library.flush();
+        QTRY_COMPARE(library.waiting(), 0);
+        // Oldest first: the passage, then the latest place.
+        QCOMPARE(noeis.sent[noeis.sent.size() - 2].method, QString("POST"));
+        QCOMPARE(noeis.sent.last().body["ratio"].toDouble(), 0.6);
+    }
+
+    void aRefusedPassageDoesNotHoldTheRestBack() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["POST /articles/a1/highlights"] = {422, {{"error", "Highlight text is required."}}};
+        noeis.answers["POST /articles/a2/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        QSignalSpy stuck(&library, &Library::stuck);
+        library.keep("a1", "a1", {{"text", "x"}});
+        library.keep("a2", "a2", {{"text", "Worth keeping."}});
+        QTRY_COMPARE(library.waiting(), 0);
+        QCOMPARE(stuck.first()[0].toInt(), 422);
+
+        noeis.answers["POST /articles/a1/highlights"] = {401, {}};
+        library.keep("a1", "a1", {{"text", "Worth keeping."}});
+        QTRY_COMPARE(stuck.size(), 2);
+        QCOMPARE(library.waiting(), 1);          // a refused connection keeps it for later
+    }
+
+    void aFilesKeepsWaitForItsUpload() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["POST /articles/b9/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        library.keep("file:abc", "", {{"text", "From the book.", }, {"page", 3}});
+        QTest::qWait(20);
+        QCOMPARE(library.waiting(), 1);
+        library.fileIsArticle("abc", "b9");
+        QTRY_COMPARE(library.waiting(), 0);
+        QCOMPARE(noeis.sent.last().body["page"].toInt(), 3);
+        QCOMPARE(library.articleForFile("abc"), QString("b9"));
+    }
+
+    // ---- Books on this machine.
+    void markdownReadsByParagraph() {
+        const auto blocks = Document::markdownBlocks("# Title\n\nA paragraph\nover two lines.\n\n> A quote\n\n- an item\n");
+        QCOMPARE(blocks.size(), 4);
+        QCOMPARE(blocks[1].text, QString("A paragraph over two lines."));
+        QCOMPARE(blocks[2].kind, QString("quote"));
+        QCOMPARE(blocks[3].kind, QString("item"));
+    }
+
+    void pdfPagesBecomeParagraphs() {
+        const auto joined = Document::pdfPageBlocks("A sentence broken over a line, with a hyph-\nenated word that runs on.\nShort.\n\nNext one.", 7);
+        QCOMPARE(joined.size(), 3);
+        QCOMPARE(joined[0].text, QString("A sentence broken over a line, with a hyphenated word that runs on."));
+        QCOMPARE(joined[2].page, 7);
+
+        QTemporaryDir dir;
+        const QString path = dir.path() + "/essay.pdf";
+        {
+            QPdfWriter pdf(path);
+            pdf.setTitle("A Made-Up Essay");
+            QPainter painter(&pdf);
+            painter.setFont(QFont("sans", 12));
+            painter.drawText(QRect(0, 0, 8000, 400), "The first page holds this sentence.");
+            pdf.newPage();
+            painter.drawText(QRect(0, 0, 8000, 400), "The second page holds another.");
+        }
+        const auto read = Document::read(path);
+        QVERIFY2(read.problem.isEmpty(), qPrintable(read.problem));
+        QCOMPARE(read.piece.title, QString("A Made-Up Essay"));
+        QCOMPARE(read.piece.blocks.size(), 2);
+        QCOMPARE(read.piece.blocks[1].page, 2);
+        QVERIFY(read.piece.blocks[1].text.contains("second page"));
+    }
+
+    void epubReadsInSpineOrder() {
+        QTemporaryDir dir;
+        const QString root = dir.path() + "/book";
+        QDir().mkpath(root + "/META-INF");
+        QDir().mkpath(root + "/OEBPS");
+        write(root + "/mimetype", "application/epub+zip");
+        write(root + "/META-INF/container.xml", "<?xml version='1.0'?><container xmlns='urn:oasis:names:tc:opendocument:xmlns:container' version='1.0'><rootfiles><rootfile full-path='OEBPS/content.opf' media-type='application/oebps-package+xml'/></rootfiles></container>");
+        write(root + "/OEBPS/content.opf", "<?xml version='1.0'?><package xmlns='http://www.idpf.org/2007/opf' version='3.0'><metadata xmlns:dc='http://purl.org/dc/elements/1.1/'><dc:title>A Made-Up Book</dc:title><dc:creator>A. Writer</dc:creator></metadata><manifest><item id='one' href='one.xhtml' media-type='application/xhtml+xml'/><item id='two' href='two%20b.xhtml' media-type='application/xhtml+xml'/></manifest><spine><itemref idref='two'/><itemref idref='one'/></spine></package>");
+        write(root + "/OEBPS/one.xhtml", "<html><body><h1>Chapter Two</h1><p>Later.</p></body></html>");
+        write(root + "/OEBPS/two b.xhtml", "<html><body><h1>Chapter One</h1><p>First, in spine order.</p></body></html>");
+        QProcess zip;
+        zip.setWorkingDirectory(root);
+        zip.start("bsdtar", {"--format", "zip", "-cf", dir.path() + "/book.epub", "mimetype", "META-INF", "OEBPS"});
+        QVERIFY(zip.waitForFinished() && zip.exitCode() == 0);
+        const auto read = Document::read(dir.path() + "/book.epub");
+        QVERIFY2(read.problem.isEmpty(), qPrintable(read.problem));
+        QCOMPARE(read.piece.title, QString("A Made-Up Book"));
+        QCOMPARE(read.piece.byline, QString("A. Writer"));
+        QCOMPARE(read.piece.blocks.first().text, QString("Chapter One"));
+        QCOMPARE(read.piece.blocks.last().text, QString("Later."));
+    }
+
+    // ---- The window's work, end to end against a fake Noeis.
+    void readingResumesAndKeeps() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{
+            QJsonObject{{"_id", "a1"}, {"title", "On Patience"}, {"minutes", 6}},
+            QJsonObject{{"_id", "a2"}, {"title", "Another"}, {"minutes", 9}}}}}};
+        QJsonObject first = article("On Patience", Essay);
+        first["highlights"] = QJsonArray{QJsonObject{{"text", Essay[0]}}};
+        noeis.answers["GET /articles/a1"] = {200, first};
+        noeis.answers["GET /articles/a2"] = {200, article("Another", {"Only paragraph."})};
+        noeis.answers["GET /api/articles/a1/reading-state"] = {200, {{"readingState", QJsonObject{
+            {"anchor", QJsonObject{{"text", "asks for patience"}}}, {"ratio", 0.3}}}}};
+        noeis.answers["PUT /api/articles/a1/reading-state"] = {200, {}};
+        noeis.answers["POST /articles/a1/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+
+        reader.start();
+        QTRY_COMPARE(reader.title(), QString("On Patience"));
+        QTRY_COMPARE(reader.cursor(), 1);                        // where the web stopped
+        QCOMPARE(reader.kept(), QVariantList({0}));              // a passage already kept
+        QTRY_VERIFY(!library.cached("article:a2").isEmpty());    // tonight's reading, ahead of time
+
+        reader.step(1);
+        reader.keep("The one.");
+        QCOMPARE(reader.kept(), QVariantList({0, 2}));
+        QTRY_COMPARE(noeis.count("POST", "/articles/a1/highlights"), 1);
+        const auto kept = std::find_if(noeis.sent.begin(), noeis.sent.end(), [](const auto &s) { return s.method == "POST"; });
+        QCOMPARE(kept->body["text"].toString(), Essay[2]);
+        QCOMPARE(kept->body["note"].toString(), QString("The one."));
+
+        reader.turn(1);                                          // turning writes the place down
+        QTRY_COMPARE(noeis.count("PUT", "/api/articles/a1/reading-state"), 1);
+        QCOMPARE(library.place("a1"), 2);
+        QTRY_COMPARE(reader.title(), QString("Another"));
+
+        noeis.online = false;                                    // offline, the copy kept here opens
+        reader.turn(-1);
+        QCOMPARE(reader.title(), QString("On Patience"));
+        QCOMPARE(reader.cursor(), 2);
+        QTRY_VERIFY(reader.line().startsWith("Offline"));
+    }
+
+    void withoutAConnectionItSaysWhere() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.start();
+        QVERIFY(reader.line().contains("Noeis mark on the bar"));
+        QVERIFY(noeis.sent.isEmpty());
+    }
+
+    // ---- The commands.
+    void commandsAnswerInJson() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{
+            QJsonObject{{"_id", "a1"}, {"title", "On Patience"}, {"minutes", 6}}}}}};
+        noeis.answers["POST /articles/a1/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        auto run = [&](const QStringList &args, QString &out, QString &err) {
+            QTextStream o(&out), e(&err);
+            return Cli::run(QStringList{"nightstand"} + args, noeis, library, o, e);
+        };
+        QString out, err;
+        QCOMPARE(run({"next", "--json"}, out, err), 0);
+        QCOMPARE(QJsonDocument::fromJson(out.toUtf8()).object()["id"].toString(), QString("a1"));
+        out.clear();
+        QCOMPARE(run({"keep", "a1", "--text", "Worth keeping.", "--json"}, out, err), 0);
+        QCOMPARE(out.trimmed(), QString(R"({"status":"kept"})"));
+        out.clear();
+        noeis.online = false;
+        QCOMPARE(run({"keep", "a1", "--text", "Worth keeping, later.", "--json"}, out, err), 0);
+        QCOMPARE(out.trimmed(), QString(R"({"status":"queued"})"));
+        QCOMPARE(run({"keep", "a1", "--text", "x"}, out, err), 1);
+        noeis.signedIn = false;
+        QCOMPARE(run({"next"}, out, err), 1);
+        QVERIFY(err.contains("Connect"));
+    }
+
+    void theSkillInstalls() {
+        QTemporaryDir home;
+        const QByteArray was = qgetenv("HOME");
+        qputenv("HOME", home.path().toUtf8());
+        FakeNoeis noeis;
+        Library library(&noeis, home.path() + "/data");
+        QString out, err;
+        QTextStream o(&out), e(&err);
+        QCOMPARE(Cli::run({"nightstand", "skill", "install"}, noeis, library, o, e), 0);
+        qputenv("HOME", was);
+        QFile skill(home.path() + "/.claude/skills/nightstand/SKILL.md");
+        QVERIFY(skill.open(QIODevice::ReadOnly) && skill.readAll().startsWith("---\nname: nightstand"));
+    }
+
+private:
+    static void write(const QString &path, const QByteArray &contents) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(contents);
+    }
+};
+
+QTEST_MAIN(NightstandTests)
+#include "nightstand_tests.moc"
