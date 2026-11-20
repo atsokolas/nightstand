@@ -1,0 +1,69 @@
+#pragma once
+
+// Everything nightstand decides without a window or a network: what the
+// server's text may look like on screen, how a piece becomes paragraphs,
+// where a reading place points, and how a failure reads. The same decisions
+// as the Omarchy plugin's Model.js, so the desktop reads one way.
+
+#include <QJsonObject>
+#include <QList>
+#include <QString>
+#include <QVariantMap>
+
+namespace Model {
+
+inline const QString App = QStringLiteral("https://www.noeis.io");
+inline const QString Api = QStringLiteral("https://note-taker-3-unrg.onrender.com");
+
+// Ceilings on what the server can make the app hold: a request is given up
+// after RequestMs, an answer past ReplyBytes is dropped unread, and text is
+// clipped before anything shows it.
+constexpr int RequestMs = 60000;
+constexpr qint64 ReplyBytes = 16 * 1024 * 1024;
+constexpr int TitleChars = 300;
+constexpr int BlockChars = 20000;
+constexpr int MaxBlocks = 10000;
+
+// What the server's reading place holds, as its route bounds it.
+constexpr int AnchorChars = 6000;
+constexpr int ContextChars = 240;
+
+// The shortest passage Noeis keeps.
+constexpr int PassageChars = 3;
+
+struct Block {
+    QString kind = QStringLiteral("paragraph");  // heading, paragraph, quote, item
+    QString text;
+    int page = 0;                                // a PDF's page, from 1; 0 elsewhere
+};
+using Blocks = QList<Block>;
+
+struct Piece {
+    QString title, byline;
+    Blocks blocks;
+};
+
+struct Row {
+    QString id, title, detail;
+    int minutes = 0;
+    QVariantMap toMap() const;
+};
+
+QString httpsOr(const QString &value, const QString &fallback);
+QString plain(const QString &html);
+QString clip(const QString &text, int length);
+
+Blocks blocksOf(const QString &html);
+Blocks capped(Blocks blocks);
+Piece pieceFrom(const QJsonObject &article);
+QList<Row> nightstandRows(const QJsonObject &reply);
+QString articlePath(const QString &id);
+
+// A reading place is a paragraph, sent as the server's anchor and found
+// again by its text, or by how far through the piece it was.
+QJsonObject placeAt(const Blocks &blocks, int cursor);
+int cursorFor(const Blocks &blocks, const QJsonObject &place);
+
+QString problem(int status, const QJsonObject &reply = {});
+
+}
