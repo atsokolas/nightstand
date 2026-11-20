@@ -138,10 +138,10 @@ void Reader::openFile(const QString &path) {
 void Reader::upload(const QString &sha, const QString &file) {
     if (!m_transport->connected()) return;
     m_transport->upload(file, [this, sha](int status, const QJsonObject &reply) {
-        const QString article = reply.value("articleIds").toArray().first().toString();
+        const QString article = Model::importedArticle(reply);
         if (status != 200 || article.isEmpty())
             return setLine(status != 200 ? Model::problem(status, reply)
-                                         : tr("Noeis already holds this file. What you keep from it stays here until you open it from Noeis."));
+                                         : tr("Noeis did not take this file in. What you keep from it stays here."));
         m_library->fileIsArticle(sha, article);
         if (const int at = find("file:" + sha); at >= 0)
             m_files[at].article = article;

@@ -58,6 +58,8 @@ Blocks capped(Blocks blocks);
 Piece pieceFrom(const QJsonObject &article);
 QList<Row> nightstandRows(const QJsonObject &reply);
 QString articlePath(const QString &id);
+// The Library source a file became: the new one, or the one Noeis already held.
+QString importedArticle(const QJsonObject &reply);
 
 // A reading place is a paragraph, sent as the server's anchor and found
 // again by its text, or by how far through the piece it was.

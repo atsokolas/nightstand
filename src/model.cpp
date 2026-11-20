@@ -125,6 +125,13 @@ QString articlePath(const QString &id) {
     return "/library?articleId=" + QString::fromUtf8(QUrl::toPercentEncoding(id));
 }
 
+QString importedArticle(const QJsonObject &reply) {
+    for (const char *key : {"articleIds", "heldArticleIds"})
+        if (const QString id = reply.value(key).toArray().first().toString(); !id.isEmpty())
+            return id;
+    return {};
+}
+
 QJsonObject placeAt(const Blocks &blocks, int cursor) {
     if (cursor < 0 || cursor >= blocks.size())
         return {};

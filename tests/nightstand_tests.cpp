@@ -292,6 +292,27 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // A book Noeis already holds is that piece: what you keep goes to it.
+    void aReuploadedBookKeepsToTheCopyAlreadyThere() {
+        QCOMPARE(Model::importedArticle({{"articleIds", QJsonArray{"new"}}, {"heldArticleIds", QJsonArray{"held"}}}), QString("new"));
+        QCOMPARE(Model::importedArticle({{"articleIds", QJsonArray{}}, {"heldArticleIds", QJsonArray{"held"}}}), QString("held"));
+        QVERIFY(Model::importedArticle({}).isEmpty());
+
+        QTemporaryDir dir;
+        write(dir.path() + "/book.md", "# A Made-Up Book\n\nThe one paragraph worth keeping.\n");
+        FakeNoeis noeis;
+        noeis.answers["POST /api/import/files"] = {200, {{"articleIds", QJsonArray{}}, {"heldArticleIds", QJsonArray{"b7"}}}};
+        noeis.answers["POST /articles/b7/highlights"] = {200, {}};
+        Library library(&noeis, dir.path() + "/data");
+        Reader reader(&noeis, &library);
+        reader.openFile(dir.path() + "/book.md");
+        QTRY_COMPARE(reader.line(), QString("In your Library."));
+        QTRY_COMPARE(reader.title(), QString("A Made-Up Book"));
+        reader.keep();
+        QTRY_COMPARE(library.waiting(), 0);
+        QCOMPARE(noeis.count("POST", "/articles/b7/highlights"), 1);
+    }
+
     void withoutAConnectionItSaysWhere() {
         QTemporaryDir dir;
         FakeNoeis noeis;
