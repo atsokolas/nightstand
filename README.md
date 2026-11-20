@@ -1,0 +1,84 @@
+# nightstand
+
+Read what waits on your [Noeis](https://www.noeis.io) nightstand, or a book
+from this machine, a paragraph at a time, and keep the passages worth
+keeping. An app for [Omarchy](https://omarchy.org), in your theme and from the
+keyboard.
+
+![nightstand with made-up essays: the nightstand on the left, a piece on the right, one passage kept](docs/screenshot.png)
+
+nightstand uses the connection you approve in the Noeis mark on the Omarchy
+bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It reads
+the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
+sign out there and nightstand follows.
+
+- **Where you stopped is remembered**, here and on Noeis, so the web and the
+  iPad open at the same paragraph, and nightstand opens where you stopped on
+  them.
+- **The nightstand opens offline.** Each piece on it is fetched once in the
+  background and kept on this desktop.
+- **What you keep is never lost.** A passage, a note, or where you stopped goes
+  into an outbox first and is sent when Noeis can be reached, oldest first.
+- **Books from this machine**: EPUB, PDF and Markdown open in the same window
+  (from the launcher, `nightstand open <file>`, or dropped on the window) and
+  are brought into your Library, so what you keep from them lands there too. A
+  passage from a PDF keeps its page.
+
+## Keys
+
+| Key | |
+|---|---|
+| `j` `k` | Next and previous paragraph; the one you are on is marked in the margin |
+| `n` `p` | Next and previous piece |
+| `h` | Keep this paragraph |
+| `a` | Keep it with a note (Enter keeps, Escape lets it go) |
+| `o` | Open the piece on noeis.io |
+| `1`–`5` | Library, Think, Wiki, Judgment, Editions on noeis.io |
+| `q` | Quit |
+| `?` | These keys |
+
+A dot in the margin marks every paragraph that holds a passage you keep,
+whether you kept it here or anywhere else.
+
+## Without a window
+
+For a terminal, or an agent. Each exits 0 when it did what it says and 1 when
+it could not, with the reason on stderr.
+
+```sh
+nightstand next --json
+nightstand keep <article-id> --text "The passage." --note "Why." --json
+nightstand open [file]
+nightstand skill install   # teaches Claude these commands
+```
+
+`keep` answers `{"status":"kept"}`, or `{"status":"queued"}` when Noeis cannot
+be reached and the passage will be sent later.
+
+## Build
+
+Omarchy brings everything it needs: Qt 6 (with Qt PDF, from `qt6-webengine`),
+`bsdtar` for EPUBs, `xdg-open` for noeis.io.
+
+```sh
+bin/build      # build/nightstand
+bin/test       # the tests, offscreen
+bin/install    # makepkg -fsi: the binary, launcher entry and icon
+```
+
+## What it keeps on this desktop
+
+`~/.local/share/nightstand/library.sqlite` (in a `0700` directory): copies of
+pieces you have read, where you stopped in each, which local files are which
+Library sources, and the outbox. Deleting it loses only what has not yet been
+sent.
+
+Requests go to Noeis's API over https only, with a deadline, and an answer
+past 16 MB is dropped unread. `NOEIS_API_URL` and `NOEIS_APP_URL` point it at
+another Noeis server, as long as it speaks https. Everything the server sends
+is drawn as plain text, clipped, with control and direction-override
+characters removed; nothing loads a remote image.
+
+## License
+
+ISC. See `LICENSE`.

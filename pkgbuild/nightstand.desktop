@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=nightstand
+Comment=Read your Noeis nightstand and keep the passages worth keeping
+Comment[da]=Læs dit Noeis-natbord, og gem de afsnit, der er værd at gemme
+Comment[de]=Lies deinen Noeis-Nachttisch und behalte, was sich lohnt
+Comment[fr]=Lisez votre table de chevet Noeis et gardez les passages qui comptent
+Comment[es_MX]=Lee tu buró de Noeis y guarda los pasajes que valen la pena
+Comment[pt_BR]=Leia sua cabeceira do Noeis e guarde os trechos que valem a pena
+Comment[ja]=Noeisのナイトスタンドを読み、残す価値のある一節を残す
+Comment[ar]=اقرأ منضدة سريرك في Noeis واحفظ المقاطع التي تستحق
+Exec=nightstand open %f
+Icon=nightstand
+Terminal=false
+Categories=Office;Viewer;
+MimeType=application/epub+zip;application/pdf;text/markdown;
+StartupWMClass=nightstand
