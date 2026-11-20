@@ -6,8 +6,10 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QTextStream>
 #include <QUrl>
 
+#include "cli.h"
 #include "library.h"
 #include "noeis.h"
 #include "reader.h"
@@ -15,9 +17,14 @@
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+    // The commands need no display, so they run wherever an agent does.
+    const bool headless = argc > 1 && Cli::handles(QString::fromLocal8Bit(argv[1]));
+    if (headless)
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("nightstand");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("0.3.0");
     app.setDesktopFileName("nightstand");
     app.setWindowIcon(QIcon::fromTheme("nightstand"));
 
@@ -28,6 +35,10 @@ int main(int argc, char *argv[]) {
     Library library(&noeis);
 
     QStringList arguments = app.arguments();
+    if (headless) {
+        QTextStream out(stdout), err(stderr);
+        return Cli::run(arguments, noeis, library, out, err);
+    }
 
     QQuickStyle::setStyle("Material");
     Theme theme;
