@@ -1,0 +1,85 @@
+#include "noeis.h"
+#include "model.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QHttpMultiPart>
+#include <QJsonDocument>
+#include <QMimeDatabase>
+#include <QNetworkReply>
+
+Noeis::Noeis(QObject *parent)
+    : Transport(parent), m_api(Model::httpsOr(qEnvironmentVariable("NOEIS_API_URL"), Model::Api)) {
+    m_network.setTransferTimeout(Model::RequestMs);
+    m_network.setRedirectPolicy(QNetworkRequest::SameOriginRedirectPolicy);
+}
+
+QString Noeis::sessionPath() {
+    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME", QDir::homePath() + "/.config");
+    return config + "/noeis/omarchy.json";
+}
+
+QString Noeis::token() const {
+    QFile file(sessionPath());
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 64 * 1024)
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object().value("token").toString();
+}
+
+QNetworkRequest Noeis::request(const QString &path) const {
+    QNetworkRequest request(QUrl(m_api + path));
+    request.setRawHeader("Accept", "application/json");
+    if (const QString held = token(); !held.isEmpty())
+        request.setRawHeader("Authorization", "Bearer " + held.toUtf8());
+    return request;
+}
+
+void Noeis::send(const QString &method, const QString &path, const QJsonObject &body, Done done) {
+    QNetworkRequest asked = request(path);
+    QByteArray data;
+    if (method != "GET") {
+        asked.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+        data = QJsonDocument(body).toJson(QJsonDocument::Compact);
+    }
+    answer(m_network.sendCustomRequest(asked, method.toUtf8(), data), done);
+}
+
+void Noeis::upload(const QString &file, Done done) {
+    auto *source = new QFile(file);
+    if (!source->open(QIODevice::ReadOnly)) {
+        delete source;
+        return done(0, {{"error", tr("That file could not be opened.")}});
+    }
+    auto *parts = new QHttpMultiPart(QHttpMultiPart::FormDataType);
+    QHttpPart part;
+    part.setHeader(QNetworkRequest::ContentTypeHeader, QMimeDatabase().mimeTypeForFile(file).name());
+    part.setHeader(QNetworkRequest::ContentDispositionHeader,
+                   QStringLiteral("form-data; name=\"files\"; filename=\"%1\"").arg(QFileInfo(file).fileName().remove('"')));
+    part.setBodyDevice(source);
+    source->setParent(parts);
+    parts->append(part);
+    // A book takes longer to send than a request to answer.
+    QNetworkRequest asked = request("/api/import/files");
+    asked.setTransferTimeout(10 * Model::RequestMs);
+    QNetworkReply *reply = m_network.post(asked, parts);
+    parts->setParent(reply);
+    answer(reply, done);
+}
+
+// An answer is read only if it fits: by its declared length first, then by
+// what has arrived. A reply cut off answers as not reached.
+void Noeis::answer(QNetworkReply *reply, Done done) {
+    auto tooLarge = [reply] {
+        return reply->header(QNetworkRequest::ContentLengthHeader).toLongLong() > Model::ReplyBytes
+            || reply->bytesAvailable() > Model::ReplyBytes;
+    };
+    connect(reply, &QNetworkReply::metaDataChanged, reply, [reply, tooLarge] { if (tooLarge()) reply->abort(); });
+    connect(reply, &QNetworkReply::readyRead, reply, [reply, tooLarge] { if (tooLarge()) reply->abort(); });
+    connect(reply, &QNetworkReply::finished, this, [reply, done] {
+        reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const bool whole = reply->error() == QNetworkReply::NoError || status >= 400;
+        done(whole ? status : 0, whole ? QJsonDocument::fromJson(reply->readAll()).object() : QJsonObject());
+    });
+}
