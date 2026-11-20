@@ -6,10 +6,13 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
+#include <QQuickWindow>
+#include <QFileInfo>
 #include <QTextStream>
 #include <QUrl>
 
 #include "cli.h"
+#include "instance.h"
 #include "library.h"
 #include "noeis.h"
 #include "portalfilepicker.h"
@@ -41,6 +44,19 @@ int main(int argc, char *argv[]) {
         return Cli::run(arguments, noeis, library, out, err);
     }
 
+    // `nightstand open [file]`, or the launcher's `nightstand %f`. A window
+    // already up takes the files, and this one leaves.
+    arguments.removeFirst();
+    if (arguments.value(0) == "open")
+        arguments.removeFirst();
+    QStringList files;
+    for (const auto &file : arguments)
+        files.append(QFileInfo(file).absoluteFilePath());
+    if (Instance::handOff(files))
+        return 0;
+    Instance instance;
+    instance.listen();
+
     QQuickStyle::setStyle("Material");
     Theme theme;
     PortalFilePicker picker;
@@ -53,15 +69,20 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("reader", &reader);
     engine.rootContext()->setContextProperty("library", &library);
     engine.load(QUrl("qrc:/Main.qml"));
-    if (engine.rootObjects().isEmpty())
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+    if (!window)
         return 1;
 
-    // `nightstand open [file]`, or the launcher's `nightstand %f`.
-    arguments.removeFirst();
-    if (arguments.value(0) == "open")
-        arguments.removeFirst();
+    auto open = [&](const QStringList &files) {
+        for (const auto &file : files)
+            reader.openFile(file);
+    };
+    QObject::connect(&instance, &Instance::asked, &reader, [&](const QStringList &files) {
+        open(files);
+        window->raise();
+        window->requestActivate();
+    });
     reader.start();
-    if (!arguments.isEmpty())
-        reader.openFile(arguments.first());
+    open(files);
     return app.exec();
 }

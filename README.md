@@ -23,6 +23,8 @@ sign out there and nightstand follows.
   (Ctrl+O, the launcher, `nightstand open <file>`, or dropped on the window) and
   are brought into your Library, so what you keep from them lands there too. A
   passage from a PDF keeps its page.
+- **One window.** Opening a file while nightstand is up hands it to the window
+  that is already open.
 
 ## Keys
 

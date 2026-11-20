@@ -1,0 +1,42 @@
+#include "instance.h"
+
+#include <QDir>
+#include <QLocalSocket>
+#include <unistd.h>
+
+Instance::Instance(const QString &name, QObject *parent) : QObject(parent), m_name(name) {
+    connect(&m_server, &QLocalServer::newConnection, this, [this] {
+        while (QLocalSocket *socket = m_server.nextPendingConnection()) {
+            connect(socket, &QLocalSocket::disconnected, this, [this, socket] {
+                socket->deleteLater();
+                emit asked(QString::fromUtf8(socket->readAll()).split('\n', Qt::SkipEmptyParts));
+            });
+        }
+    });
+}
+
+// The user's runtime directory is theirs alone; without one, a name that
+// carries their uid.
+QString Instance::defaultName() {
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    return runtime.isEmpty() ? QDir::tempPath() + QStringLiteral("/nightstand-%1.sock").arg(getuid())
+                             : runtime + "/nightstand.sock";
+}
+
+bool Instance::handOff(const QStringList &files, const QString &name) {
+    QLocalSocket socket;
+    socket.connectToServer(name);
+    if (!socket.waitForConnected(500))
+        return false;
+    socket.write((files.join('\n') + '\n').toUtf8());
+    socket.waitForBytesWritten(1000);
+    socket.disconnectFromServer();
+    return true;
+}
+
+// A socket left by a window that crashed is taken over.
+bool Instance::listen() {
+    QLocalServer::removeServer(m_name);
+    m_server.setSocketOptions(QLocalServer::UserAccessOption);
+    return m_server.listen(m_name);
+}

@@ -9,6 +9,7 @@
 #include "cli.h"
 #include "document.h"
 #include "filepicker.h"
+#include "instance.h"
 #include "library.h"
 #include "model.h"
 #include "reader.h"
@@ -343,6 +344,25 @@ private slots:
         picker.pick = QUrl::fromLocalFile(dir.path() + "/note.md");
         reader.choose();
         QTRY_COMPARE(reader.title(), QString("A Made-Up Note"));
+    }
+
+    // A second launch hands its files to the window that is up, and finds
+    // no window when none listens.
+    void aSecondLaunchHandsOff() {
+        QTemporaryDir dir;
+        const QString name = dir.path() + "/nightstand.sock";
+        QVERIFY(!Instance::handOff({"/books/a.md"}, name));
+        Instance window(name);
+        QVERIFY(window.listen());
+        QSignalSpy asked(&window, &Instance::asked);
+        QVERIFY(Instance::handOff({"/books/a.md", "/books/b c.epub"}, name));
+        QTRY_COMPARE(asked.size(), 1);
+        QCOMPARE(asked[0][0].toStringList(), QStringList({"/books/a.md", "/books/b c.epub"}));
+        QVERIFY(Instance::handOff({}, name));      // just come forward
+        QTRY_COMPARE(asked.size(), 2);
+        QVERIFY(asked[1][0].toStringList().isEmpty());
+        QCOMPARE(QFile::permissions(name) & (QFile::ReadOther | QFile::WriteOther | QFile::ReadGroup | QFile::WriteGroup),
+                 QFile::Permissions());
     }
 
     void withoutAConnectionItSaysWhere() {
