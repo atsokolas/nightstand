@@ -224,6 +224,15 @@ private slots:
         QCOMPARE(read.piece.blocks.size(), 2);
         QCOMPARE(read.piece.blocks[1].page, 2);
         QVERIFY(read.piece.blocks[1].text.contains("second page"));
+
+        // The window reads it on a worker into the same blocks.
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        Library library(&noeis, dir.path() + "/data");
+        Reader reader(&noeis, &library);
+        reader.openFile(path);
+        QTRY_COMPARE(reader.blocks().size(), 2);
+        QCOMPARE(reader.blocks()[1].toMap()["page"].toInt(), 2);
     }
 
     void epubReadsInSpineOrder() {
@@ -306,6 +315,8 @@ private slots:
         Library library(&noeis, dir.path() + "/data");
         Reader reader(&noeis, &library);
         reader.openFile(dir.path() + "/book.md");
+        QCOMPARE(reader.line(), QString("Opening…"));             // read off the window's thread
+        QVERIFY(reader.blocks().isEmpty());
         QTRY_COMPARE(reader.line(), QString("In your Library."));
         QTRY_COMPARE(reader.title(), QString("A Made-Up Book"));
         reader.keep();

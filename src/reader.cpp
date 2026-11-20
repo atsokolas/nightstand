@@ -2,6 +2,8 @@
 #include "document.h"
 
 #include <QDesktopServices>
+#include <QFutureWatcher>
+#include <QtConcurrent>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QUrl>
@@ -165,11 +167,22 @@ void Reader::load() {
     m_passages.clear();
     m_cursor = 0;
     setLine({});
+    // A book is read off the window's thread: a long PDF takes a while.
     if (!entry->file.isEmpty()) {
-        const auto read = Document::read(entry->file);
-        show(read.piece, {});
-        if (!read.problem.isEmpty()) setLine(read.problem);
-        return resume(seq);
+        emit pieceChanged();
+        setLine(tr("Opening…"));
+        auto *reading = new QFutureWatcher<Document::Read>(this);
+        connect(reading, &QFutureWatcherBase::finished, this, [this, reading, seq] {
+            reading->deleteLater();
+            if (seq != m_seq) return;
+            const auto read = reading->result();
+            show(read.piece, {});
+            if (!read.problem.isEmpty()) setLine(read.problem);
+            else if (m_line == tr("Opening…")) setLine({});
+            resume(seq);
+        });
+        reading->setFuture(QtConcurrent::run(Document::read, entry->file));
+        return;
     }
     const QString id = entry->article;
     const QJsonObject copy = m_library->cached("article:" + id);

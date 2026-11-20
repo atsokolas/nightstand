@@ -1,4 +1,4 @@
-QT += core gui network sql pdf qml quick quickcontrols2
+QT += core gui concurrent network sql pdf qml quick quickcontrols2
 
 CONFIG += c++17 release
 TARGET = nightstand
