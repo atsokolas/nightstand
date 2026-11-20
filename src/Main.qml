@@ -33,7 +33,8 @@ ApplicationWindow {
         ["a", qsTr("Keep it with a note")],
         ["o", qsTr("Open it on noeis.io")],
         ["Ctrl+O", qsTr("Open a book or document")],
-        ["1–5", qsTr("Library, Think, Wiki, Judgment, Editions")],
+        // noeis.io's rooms, by their names there.
+        ["1–5", "Library, Think, Wiki, Judgment, Editions"],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]

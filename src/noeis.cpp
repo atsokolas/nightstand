@@ -49,7 +49,7 @@ void Noeis::upload(const QString &file, Done done) {
     auto *source = new QFile(file);
     if (!source->open(QIODevice::ReadOnly)) {
         delete source;
-        return done(0, {{"error", tr("That file could not be opened.")}});
+        return done(0, {{"error", tr("That file could not be read.")}});
     }
     auto *parts = new QHttpMultiPart(QHttpMultiPart::FormDataType);
     QHttpPart part;

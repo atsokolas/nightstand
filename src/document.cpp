@@ -84,7 +84,7 @@ static Read failed(const QString &problem) { return {{}, problem}; }
 static Read readText(const QString &path) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
-        return failed(tr("That file could not be opened."));
+        return failed(tr("That file could not be read."));
     const QString text = QString::fromUtf8(file.read(64 * 1024 * 1024));
     const Model::Blocks blocks = markdownBlocks(text);
     const bool titled = !blocks.isEmpty() && blocks.first().kind == "heading";
@@ -95,14 +95,14 @@ static Read readText(const QString &path) {
 static Read readPdf(const QString &path) {
     QPdfDocument pdf;
     if (pdf.load(path) != QPdfDocument::Error::None)
-        return failed(tr("That PDF could not be read."));
+        return failed(tr("That file could not be read."));
     Model::Blocks blocks;
     for (int page = 0; page < pdf.pageCount() && blocks.size() < Model::MaxBlocks; ++page)
         blocks += pdfPageBlocks(pdf.getAllText(page).text(), page + 1);
     const QString title = Model::clip(pdf.metaData(QPdfDocument::MetaDataField::Title).toString(), Model::TitleChars);
     const QString author = Model::clip(pdf.metaData(QPdfDocument::MetaDataField::Author).toString(), Model::TitleChars);
     if (blocks.isEmpty())
-        return failed(tr("That PDF has no text to read. It may be scanned pages."));
+        return failed(tr("That file has no text to read."));
     return {{title.isEmpty() ? QFileInfo(path).completeBaseName() : title, author, Model::capped(blocks)}, {}};
 }
 
@@ -124,7 +124,7 @@ static Read readEpub(const QString &path) {
         if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"rootfile")
             opf = xml.attributes().value("full-path").toString();
     if (opf.isEmpty())
-        return failed(tr("That EPUB could not be read."));
+        return failed(tr("That file could not be read."));
 
     const QString base = opf.contains('/') ? opf.section('/', 0, -2) + "/" : QString();
     QHash<QString, QString> manifest;
@@ -152,7 +152,7 @@ static Read readEpub(const QString &path) {
             blocks += Model::blocksOf(QString::fromUtf8(member(path, QDir::cleanPath(base + QUrl::fromPercentEncoding(href.toUtf8())))));
     }
     if (blocks.isEmpty())
-        return failed(tr("That EPUB has no text to read."));
+        return failed(tr("That file has no text to read."));
     return {{title.isEmpty() ? QFileInfo(path).completeBaseName() : title, author, Model::capped(blocks)}, {}};
 }
 

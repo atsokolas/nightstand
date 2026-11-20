@@ -49,7 +49,7 @@ static int next(bool asJson, Transport &transport, Library &library, QTextStream
     const auto rows = Model::nightstandRows(reply);
     if (rows.isEmpty()) {
         if (asJson) json(out, QJsonValue::Null);
-        else out << tr("Your nightstand is empty.") << "\n";
+        else out << tr("Your nightstand is empty. A link saved from the Noeis panel waits here.") << "\n";
         return 0;
     }
     const auto &row = rows.first();
@@ -68,7 +68,7 @@ static int keep(const QCommandLineParser &parser, bool asJson, Library &library,
     const QStringList positional = parser.positionalArguments();
     const QString article = positional.value(1), text = Model::clip(parser.value("text"), Model::BlockChars);
     if (article.isEmpty() || text.size() < Model::PassageChars)
-        return fail(err, tr("Usage: nightstand keep <article> --text <passage> [--note <note>] [--page <n>]"));
+        return fail(err, QStringLiteral("Usage: nightstand keep <article> --text <passage> [--note <note>] [--page <n>]"));
     QJsonObject passage{{"text", text}};
     if (parser.isSet("note")) passage["note"] = parser.value("note").trimmed().left(Model::BlockChars);
     if (const int page = parser.value("page").toInt(); page > 0) passage["page"] = page;
@@ -118,12 +118,12 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
     const bool asJson = parser.isSet("json");
 
     if (command == "skill")
-        return positional.value(1) == "install" ? installSkill(out, err) : fail(err, tr("Usage: nightstand skill install"));
+        return positional.value(1) == "install" ? installSkill(out, err) : fail(err, QStringLiteral("Usage: nightstand skill install"));
     if (!transport.connected())
         return fail(err, tr("Connect from the Noeis mark on the bar first."));
     if (command == "next") return next(asJson, transport, library, out, err);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, tr("Usage: nightstand [open [file]] | next | keep | skill install"));
+    return fail(err, QStringLiteral("Usage: nightstand [open [file]] | next | keep | skill install"));
 }
 
 }

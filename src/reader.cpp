@@ -97,7 +97,7 @@ void Reader::nightstandFrom(const QJsonObject &reply) {
 void Reader::start() {
     nightstandFrom(m_library->cached("nightstand"));
     if (!m_transport->connected())
-        return setLine(m_files.isEmpty() ? tr("Connect from the Noeis mark on the bar, then read here.") : QString());
+        return setLine(m_files.isEmpty() ? tr("Connect from the Noeis mark on the bar first.") : QString());
     m_library->flush();
     m_transport->send("GET", "/api/library/collection?scope=later&limit=40", {}, [this](int status, const QJsonObject &reply) {
         if (status != 200) {
