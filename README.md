@@ -20,7 +20,7 @@ sign out there and nightstand follows.
 - **What you keep is never lost.** A passage, a note, or where you stopped goes
   into an outbox first and is sent when Noeis can be reached, oldest first.
 - **Books from this machine**: EPUB, PDF and Markdown open in the same window
-  (from the launcher, `nightstand open <file>`, or dropped on the window) and
+  (Ctrl+O, the launcher, `nightstand open <file>`, or dropped on the window) and
   are brought into your Library, so what you keep from them lands there too. A
   passage from a PDF keeps its page.
 
@@ -33,6 +33,7 @@ sign out there and nightstand follows.
 | `h` | Keep this paragraph |
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
 | `o` | Open the piece on noeis.io |
+| `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
 | `1`–`5` | Library, Think, Wiki, Judgment, Editions on noeis.io |
 | `q` | Quit |
 | `?` | These keys |
@@ -58,7 +59,8 @@ be reached and the passage will be sent later.
 ## Build
 
 Omarchy brings everything it needs: Qt 6 (with Qt PDF, from `qt6-webengine`),
-`bsdtar` for EPUBs, `xdg-open` for noeis.io.
+`bsdtar` for EPUBs, `xdg-open` for noeis.io, and xdg-desktop-portal for the file
+chooser.
 
 ```sh
 bin/build      # build/nightstand

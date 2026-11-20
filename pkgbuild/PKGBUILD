@@ -5,7 +5,7 @@ pkgdesc='Read your Noeis nightstand and books a paragraph at a time, and keep th
 arch=('x86_64' 'aarch64')
 license=('ISC')
 # qt6-webengine carries Qt PDF; libarchive's bsdtar reads EPUBs.
-depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-webengine' 'libarchive' 'xdg-utils')
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-webengine' 'libarchive' 'xdg-utils' 'xdg-desktop-portal')
 makedepends=('gcc' 'make')
 source=()
 sha256sums=()

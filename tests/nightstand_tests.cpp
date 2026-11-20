@@ -8,6 +8,7 @@
 
 #include "cli.h"
 #include "document.h"
+#include "filepicker.h"
 #include "library.h"
 #include "model.h"
 #include "reader.h"
@@ -322,6 +323,26 @@ private slots:
         reader.keep();
         QTRY_COMPARE(library.waiting(), 0);
         QCOMPARE(noeis.count("POST", "/articles/b7/highlights"), 1);
+    }
+
+    // Ctrl+O asks the desktop's chooser; what it picks opens, and a chooser
+    // that cannot open says so.
+    void theChooserOpensWhatItPicks() {
+        struct Picker : FilePicker {
+            QUrl pick;
+            void open() override { pick.isEmpty() ? emit failed("No chooser here.") : emit selected(pick); }
+        } picker;
+        QTemporaryDir dir;
+        write(dir.path() + "/note.md", "# A Made-Up Note\n\nOnly paragraph.\n");
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        Library library(&noeis, dir.path() + "/data");
+        Reader reader(&noeis, &library, &picker);
+        reader.choose();
+        QCOMPARE(reader.line(), QString("No chooser here."));
+        picker.pick = QUrl::fromLocalFile(dir.path() + "/note.md");
+        reader.choose();
+        QTRY_COMPARE(reader.title(), QString("A Made-Up Note"));
     }
 
     void withoutAConnectionItSaysWhere() {

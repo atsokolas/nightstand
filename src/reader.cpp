@@ -10,8 +10,12 @@
 
 static const QStringList Rooms{"/library", "/think", "/wiki", "/judgment", "/editions"};
 
-Reader::Reader(Transport *transport, Library *library, QObject *parent)
-    : QObject(parent), m_transport(transport), m_library(library) {
+Reader::Reader(Transport *transport, Library *library, FilePicker *picker, QObject *parent)
+    : QObject(parent), m_transport(transport), m_library(library), m_picker(picker) {
+    if (m_picker) {
+        connect(m_picker, &FilePicker::selected, this, [this](const QUrl &url) { openFile(url.toLocalFile()); });
+        connect(m_picker, &FilePicker::failed, this, &Reader::setLine);
+    }
     // A place is written a moment after you settle on a paragraph, not on every step.
     m_stopping.setSingleShot(true);
     m_stopping.setInterval(1500);
@@ -135,6 +139,10 @@ void Reader::openFile(const QString &path) {
     select(find(key));
     if (current()->article.isEmpty())
         upload(sha, path);
+}
+
+void Reader::choose() {
+    if (m_picker) m_picker->open();
 }
 
 void Reader::upload(const QString &sha, const QString &file) {

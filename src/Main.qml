@@ -32,6 +32,7 @@ ApplicationWindow {
         ["h", qsTr("Keep this paragraph")],
         ["a", qsTr("Keep it with a note")],
         ["o", qsTr("Open it on noeis.io")],
+        ["Ctrl+O", qsTr("Open a book or document")],
         ["1–5", qsTr("Library, Think, Wiki, Judgment, Editions")],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
@@ -51,6 +52,7 @@ ApplicationWindow {
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
     ReadingKey { sequence: "A"; enabled: !win.noting && reader.blocks.length > 0; onActivated: { win.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "O"; onActivated: reader.visit(0) }
+    ReadingKey { sequence: "Ctrl+O"; onActivated: reader.choose() }
     Instantiator {
         model: 5
         delegate: ReadingKey {

@@ -1,4 +1,4 @@
-QT += core gui concurrent network sql pdf qml quick quickcontrols2 testlib
+QT += core gui concurrent dbus network sql pdf qml quick quickcontrols2 testlib
 CONFIG += c++17 testcase
 TARGET = nightstand_tests
 TEMPLATE = app

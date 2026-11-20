@@ -1,5 +1,6 @@
 #pragma once
 
+#include "filepicker.h"
 #include "library.h"
 #include "model.h"
 #include "transport.h"
@@ -24,7 +25,7 @@ class Reader : public QObject {
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
 
 public:
-    Reader(Transport *transport, Library *library, QObject *parent = nullptr);
+    Reader(Transport *transport, Library *library, FilePicker *picker = nullptr, QObject *parent = nullptr);
 
     QVariantList rows() const;
     int index() const { return m_index; }
@@ -39,6 +40,8 @@ public:
     Q_INVOKABLE void start();
     // A file from this machine, read here and brought into your Library.
     Q_INVOKABLE void openFile(const QString &path);
+    // The desktop's file chooser, for a book to open.
+    Q_INVOKABLE void choose();
     Q_INVOKABLE void select(int index);
     Q_INVOKABLE void step(int by);
     Q_INVOKABLE void turn(int by);
@@ -74,6 +77,7 @@ private:
 
     Transport *m_transport;
     Library *m_library;
+    FilePicker *m_picker;
     QList<Entry> m_files, m_nightstand;
     QList<Entry> entries() const { return m_files + m_nightstand; }
     int m_index = 0;

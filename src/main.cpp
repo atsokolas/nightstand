@@ -12,6 +12,7 @@
 #include "cli.h"
 #include "library.h"
 #include "noeis.h"
+#include "portalfilepicker.h"
 #include "reader.h"
 #include "theme.h"
 #include "translator.h"
@@ -42,7 +43,8 @@ int main(int argc, char *argv[]) {
 
     QQuickStyle::setStyle("Material");
     Theme theme;
-    Reader reader(&noeis, &library);
+    PortalFilePicker picker;
+    Reader reader(&noeis, &library, &picker);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
