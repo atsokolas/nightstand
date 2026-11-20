@@ -23,6 +23,8 @@ sign out there and nightstand follows.
   (Ctrl+O, the launcher, `nightstand open <file>`, or dropped on the window) and
   are brought into your Library, so what you keep from them lands there too. A
   passage from a PDF keeps its page.
+- **In your language.** All fifty of Omarchy's languages, following Setup >
+  Language as it changes; Arabic, Hebrew, Persian and Urdu read right to left.
 - **One window.** Opening a file while nightstand is up hands it to the window
   that is already open.
 

@@ -1,3 +1,6 @@
 {
-  "%n waiting to sync": { "one": "%n waiting to sync", "other": "%n waiting to sync" }
+  "%n waiting to sync": {
+    "one": "%n waiting to sync",
+    "other": "%n waiting to sync"
+  }
 }
