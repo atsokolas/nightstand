@@ -1,7 +1,10 @@
 #!/bin/sh
+# Builds and installs the package from this checkout: HEAD is packed under the
+# release tarball's name, so makepkg uses it rather than downloading the tag.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-"$ROOT/bin/build"
+VERSION="$(sed -n 's/^pkgver=//p' "$ROOT/pkgbuild/PKGBUILD")"
+git -C "$ROOT" archive --prefix="nightstand-$VERSION/" -o "$ROOT/pkgbuild/nightstand-$VERSION.tar.gz" HEAD
 cd "$ROOT/pkgbuild"
 exec makepkg -fsi "$@"
