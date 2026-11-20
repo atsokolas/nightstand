@@ -1,0 +1,258 @@
+#include "reader.h"
+#include "document.h"
+
+#include <QDesktopServices>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QUrl>
+
+static const QStringList Rooms{"/library", "/think", "/wiki", "/judgment", "/editions"};
+
+Reader::Reader(Transport *transport, Library *library, QObject *parent)
+    : QObject(parent), m_transport(transport), m_library(library) {
+    // A place is written a moment after you settle on a paragraph, not on every step.
+    m_stopping.setSingleShot(true);
+    m_stopping.setInterval(1500);
+    connect(&m_stopping, &QTimer::timeout, this, &Reader::stopHere);
+    connect(m_library, &Library::stuck, this, [this](int status, const QJsonObject &reply) {
+        setLine(status ? Model::problem(status, reply) : tr("Kept here. It goes to Noeis once Noeis can be reached."));
+    });
+}
+
+QVariantList Reader::rows() const {
+    QVariantList list;
+    for (const auto &entry : entries())
+        list.append(entry.row.toMap());
+    return list;
+}
+
+QVariantList Reader::blocks() const {
+    QVariantList list;
+    for (const auto &block : m_piece.blocks)
+        list.append(QVariantMap{{"kind", block.kind}, {"text", block.text}, {"page", block.page}});
+    return list;
+}
+
+// Every paragraph that holds a passage you keep, here or anywhere else.
+QVariantList Reader::kept() const {
+    QVariantList list;
+    for (int i = 0; i < m_piece.blocks.size(); ++i)
+        for (const auto &passage : m_passages)
+            if (m_piece.blocks[i].text.contains(passage.left(60))) {
+                list.append(i);
+                break;
+            }
+    return list;
+}
+
+const Reader::Entry *Reader::current() const {
+    if (m_index < 0) return nullptr;
+    if (m_index < m_files.size()) return &m_files[m_index];
+    const qsizetype at = m_index - m_files.size();
+    return at < m_nightstand.size() ? &m_nightstand[at] : nullptr;
+}
+
+int Reader::find(const QString &key) const {
+    const auto all = entries();
+    for (int i = 0; i < all.size(); ++i)
+        if (all[i].key == key)
+            return i;
+    return -1;
+}
+
+void Reader::setLine(const QString &line) {
+    if (line == m_line) return;
+    m_line = line;
+    emit lineChanged();
+}
+
+void Reader::setCursor(int cursor) {
+    cursor = qBound(0, cursor, qMax(0, int(m_piece.blocks.size()) - 1));
+    if (cursor == m_cursor) return;
+    m_cursor = cursor;
+    emit cursorChanged();
+}
+
+void Reader::nightstandFrom(const QJsonObject &reply) {
+    const QString shown = m_shown;
+    m_nightstand.clear();
+    for (const auto &row : Model::nightstandRows(reply))
+        m_nightstand.append({row.id, row.id, {}, row});
+    emit rowsChanged();
+    // A reload keeps the piece open where it now stands.
+    if (const int at = find(shown); at >= 0 && at != m_index) {
+        m_index = at;
+        emit pieceChanged();
+    } else if (shown.isEmpty() && current()) {
+        load();
+    }
+}
+
+void Reader::start() {
+    nightstandFrom(m_library->cached("nightstand"));
+    if (!m_transport->connected())
+        return setLine(m_files.isEmpty() ? tr("Connect from the Noeis mark on the bar, then read here.") : QString());
+    m_library->flush();
+    m_transport->send("GET", "/api/library/collection?scope=later&limit=40", {}, [this](int status, const QJsonObject &reply) {
+        if (status != 200) {
+            if (m_nightstand.isEmpty()) setLine(Model::problem(status, reply));
+            return;
+        }
+        m_library->cache("nightstand", reply);
+        nightstandFrom(reply);
+        if (m_nightstand.isEmpty() && m_files.isEmpty())
+            setLine(tr("Your nightstand is empty. A link saved from the Noeis panel waits here."));
+        prefetch(0);
+    });
+}
+
+// Each piece on the nightstand is fetched once in the background, so tonight
+// it opens without the network.
+void Reader::prefetch(int from) {
+    for (int i = from; i < m_nightstand.size(); ++i) {
+        const QString id = m_nightstand[i].article;
+        if (!m_library->cached("article:" + id).isEmpty())
+            continue;
+        return m_transport->send("GET", "/articles/" + QUrl::toPercentEncoding(id), {}, [this, id, i](int status, const QJsonObject &reply) {
+            if (status != 200) return;
+            m_library->cache("article:" + id, reply);
+            prefetch(i + 1);
+        });
+    }
+}
+
+void Reader::openFile(const QString &path) {
+    if (!Document::readable(path))
+        return setLine(tr("nightstand opens EPUB, PDF and Markdown files."));
+    const QString sha = Document::sha256(path);
+    const QString key = "file:" + sha;
+    if (find(key) < 0) {
+        m_files.prepend({key, m_library->articleForFile(sha), path, {key, QFileInfo(path).completeBaseName(), tr("On this desktop"), 0}});
+        emit rowsChanged();
+    }
+    select(find(key));
+    if (current()->article.isEmpty())
+        upload(sha, path);
+}
+
+void Reader::upload(const QString &sha, const QString &file) {
+    if (!m_transport->connected()) return;
+    m_transport->upload(file, [this, sha](int status, const QJsonObject &reply) {
+        const QString article = reply.value("articleIds").toArray().first().toString();
+        if (status != 200 || article.isEmpty())
+            return setLine(status != 200 ? Model::problem(status, reply)
+                                         : tr("Noeis already holds this file. What you keep from it stays here until you open it from Noeis."));
+        m_library->fileIsArticle(sha, article);
+        if (const int at = find("file:" + sha); at >= 0)
+            m_files[at].article = article;
+        setLine(tr("In your Library."));
+    });
+}
+
+void Reader::select(int index) {
+    if (index < 0 || index >= entries().size()) return;
+    stopHere();
+    m_index = index;
+    load();
+}
+
+void Reader::load() {
+    const Entry *entry = current();
+    if (!entry) return;
+    const int seq = ++m_seq;
+    m_shown = entry->key;
+    m_piece = {};
+    m_passages.clear();
+    m_cursor = 0;
+    setLine({});
+    if (!entry->file.isEmpty()) {
+        const auto read = Document::read(entry->file);
+        show(read.piece, {});
+        if (!read.problem.isEmpty()) setLine(read.problem);
+        return resume(seq);
+    }
+    const QString id = entry->article;
+    const QJsonObject copy = m_library->cached("article:" + id);
+    if (!copy.isEmpty()) {
+        show(Model::pieceFrom(copy), copy);
+        resume(seq);
+    } else {
+        emit pieceChanged();
+        setLine(tr("Opening…"));
+    }
+    m_transport->send("GET", "/articles/" + QUrl::toPercentEncoding(id), {}, [this, seq, id, copy](int status, const QJsonObject &reply) {
+        if (seq != m_seq) return;
+        if (status != 200)
+            return setLine(copy.isEmpty() ? Model::problem(status, reply) : status ? Model::problem(status, reply)
+                                          : tr("Offline: the copy kept on this desktop."));
+        m_library->cache("article:" + id, reply);
+        const int cursor = m_cursor;
+        show(Model::pieceFrom(reply), reply);
+        setLine({});
+        if (copy.isEmpty()) resume(seq);
+        else setCursor(cursor);
+    });
+}
+
+void Reader::show(const Model::Piece &piece, const QJsonObject &article) {
+    m_piece = piece;
+    m_passages.clear();
+    for (const auto &value : article.value("highlights").toArray())
+        if (const QString text = Model::clip(value.toObject().value("text").toString(), Model::BlockChars); text.size() >= Model::PassageChars)
+            m_passages.append(text);
+    m_cursor = 0;
+    emit pieceChanged();
+    emit cursorChanged();
+    emit keptChanged();
+}
+
+// Where you stopped: Noeis's place when it has one (you may have read on
+// since, elsewhere), else this desktop's.
+void Reader::resume(int seq) {
+    const Entry *entry = current();
+    setCursor(m_library->place(entry->key));
+    if (entry->article.isEmpty() || !m_transport->connected()) return;
+    m_transport->send("GET", "/api/articles/" + QUrl::toPercentEncoding(entry->article) + "/reading-state", {},
+                      [this, seq](int status, const QJsonObject &reply) {
+        const QJsonObject place = reply.value("readingState").toObject();
+        if (seq == m_seq && status == 200 && !place.isEmpty())
+            setCursor(Model::cursorFor(m_piece.blocks, place));
+    });
+}
+
+void Reader::step(int by) {
+    if (m_piece.blocks.isEmpty()) return;
+    setCursor(m_cursor + by);
+    m_stopping.start();
+}
+
+void Reader::turn(int by) { select(qBound(0, m_index + by, int(entries().size()) - 1)); }
+
+void Reader::stopHere() {
+    m_stopping.stop();
+    const Entry *entry = current();
+    if (!entry || m_piece.blocks.isEmpty() || entry->key != m_shown) return;
+    m_library->stop(entry->key, entry->article, Model::placeAt(m_piece.blocks, m_cursor), m_cursor);
+}
+
+void Reader::keep(const QString &note) {
+    const Entry *entry = current();
+    if (!entry || m_cursor >= m_piece.blocks.size()) return;
+    const Model::Block &block = m_piece.blocks[m_cursor];
+    if (block.text.size() < Model::PassageChars) return;
+    QJsonObject passage{{"text", block.text}};
+    if (const QString thought = note.trimmed(); !thought.isEmpty()) passage["note"] = thought.left(Model::BlockChars);
+    if (block.page) passage["page"] = block.page;
+    m_passages.append(block.text);
+    emit keptChanged();
+    setLine(note.trimmed().isEmpty() ? tr("Kept.") : tr("Kept, with your note."));
+    m_library->keep(entry->key, entry->article, passage);
+}
+
+void Reader::visit(int room) {
+    const Entry *entry = current();
+    const QString path = room >= 1 && room <= Rooms.size() ? Rooms[room - 1]
+                       : entry && !entry->article.isEmpty() ? Model::articlePath(entry->article) : QString();
+    if (!path.isEmpty())
+        QDesktopServices::openUrl(QUrl(Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + path));
+}
