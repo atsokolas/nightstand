@@ -1,0 +1,8 @@
+QT += core gui network sql pdf qml quick quickcontrols2
+
+CONFIG += c++17 release
+TARGET = nightstand
+TEMPLATE = app
+
+include(sources.pri)
+SOURCES += src/main.cpp
