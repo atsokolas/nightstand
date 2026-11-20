@@ -171,6 +171,11 @@ private slots:
         library.keep("a1", "a1", {{"text", "Worth keeping."}});
         QTRY_COMPARE(stuck.size(), 2);
         QCOMPARE(library.waiting(), 1);          // a refused connection keeps it for later
+
+        noeis.answers["POST /articles/a1/highlights"] = {403, {}};
+        library.flush();
+        QTRY_COMPARE(stuck.size(), 3);
+        QCOMPARE(library.waiting(), 1);          // so does a permission the desktop does not hold yet
     }
 
     void aFilesKeepsWaitForItsUpload() {

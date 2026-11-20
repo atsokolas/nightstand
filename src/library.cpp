@@ -109,9 +109,11 @@ void Library::enqueue(const QString &kind, const QString &key, const QString &ar
     flush();
 }
 
-// One at a time, oldest first. Not reached, a refused connection, or a
-// server error leaves the rest for the next flush; anything else Noeis
-// refuses is let go, so one bad passage never holds the others back.
+// One at a time, oldest first. Not reached, a refused connection, a
+// permission this desktop does not hold yet, or a server error leaves the
+// rest for the next flush; anything else Noeis refuses is let go, so one bad
+// passage never holds the others back. A passage is never lost to a Noeis
+// that has not caught up with the desktop.
 void Library::flush() {
     if (m_flushing || !m_transport->connected())
         return;
@@ -126,7 +128,7 @@ void Library::flush() {
                       place ? "/api/articles/" + article + "/reading-state" : "/articles/" + article + "/highlights",
                       object(query.value(3)), [this, seq](int status, const QJsonObject &reply) {
         m_flushing = false;
-        if (!status || status == 401 || status == 429 || status >= 500) {
+        if (!status || status == 401 || status == 403 || status == 429 || status >= 500) {
             m_retry.start();
             return emit stuck(status, reply);
         }
