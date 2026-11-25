@@ -92,6 +92,15 @@ QString Theme::accentForeground() const {
     return luminance > .179 ? "black" : "white";
 }
 
+QString Theme::fragment() const {
+    QString said = "omarchy-colors";
+    for (const auto &[name, ours] : {std::pair("background", "background"), {"foreground", "foreground"}, {"accent", "accent"},
+                                     {"color1", "red"}, {"color2", "green"}, {"color3", "yellow"}})
+        if (const QString hex = color(ours).mid(1); !hex.isEmpty())
+            said += QStringLiteral("&%1=%2").arg(name, hex);
+    return said;
+}
+
 void Theme::reload() {
     refreshRounding();
     const auto paths = m_watcher.files() + m_watcher.directories();

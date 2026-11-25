@@ -1,14 +1,10 @@
 #include "reader.h"
 #include "document.h"
 
-#include <QDesktopServices>
 #include <QFutureWatcher>
 #include <QtConcurrent>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QUrl>
-
-static const QStringList Rooms{"/library", "/think", "/wiki", "/judgment", "/editions"};
 
 Reader::Reader(Transport *transport, Library *library, FilePicker *picker, QObject *parent)
     : QObject(parent), m_transport(transport), m_library(library), m_picker(picker) {
@@ -346,11 +342,8 @@ void Reader::keep(const QString &note) {
     m_library->keep(entry->key, entry->article, passage);
 }
 
-void Reader::visit(int room) {
+QString Reader::path() const {
     const Entry *entry = current();
-    const QString path = room >= 1 && room <= Rooms.size() ? Rooms[room - 1]
-                       : connection() >= 0 ? Model::connectionPath(m_added[connection()].toObject())
-                       : entry && !entry->article.isEmpty() ? Model::articlePath(entry->article) : QString();
-    if (!path.isEmpty())
-        QDesktopServices::openUrl(QUrl(Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + path));
+    return connection() >= 0 ? Model::connectionPath(m_added[connection()].toObject())
+         : entry && !entry->article.isEmpty() ? Model::articlePath(entry->article) : QString();
 }

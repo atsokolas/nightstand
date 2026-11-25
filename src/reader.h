@@ -54,8 +54,8 @@ public:
     Q_INVOKABLE void keep(const QString &note = {});
     Q_INVOKABLE void ink();
     Q_INVOKABLE void strike();
-    // The piece, or the connection you are on, on noeis.io; or with a room's number (1–5), that room.
-    Q_INVOKABLE void visit(int room = 0);
+    // Where the piece, or the connection you are on, is on noeis.io.
+    Q_INVOKABLE QString path() const;
     // Where you are is written down now, as on quitting or turning the page.
     Q_INVOKABLE void stopHere();
 

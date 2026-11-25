@@ -1,0 +1,67 @@
+import QtQuick
+import QtWebEngine
+
+// noeis.io in this window, without its own bar, since the window's stands in
+// for it, and in the theme's colours. You sign in to it once; that is kept in
+// this app's own profile, apart from the desktop's connection. Any other site
+// opens in the browser.
+WebEngineView {
+    id: view
+    readonly property bool arrived: here(url)
+
+    function here(address) { return (address + "/").startsWith(site + "/") }
+    function outside(address) { if (/^(https?|mailto):/.test(address)) Qt.openUrlExternally(address) }
+
+    // Another room without loading the site again, once it is here.
+    function go(path) {
+        if (arrived && !loading)
+            runJavaScript("history.pushState({}, '', " + JSON.stringify(path) + "); dispatchEvent(new PopStateEvent('popstate', {state: history.state}))")
+        else
+            url = site + path + (path.includes("#") ? "" : "#" + theme.fragment)
+    }
+    function search() { runJavaScript("document.querySelector('.topbar__search-trigger')?.click()") }
+
+    Connections {
+        target: theme
+        function onChanged() {
+            view.runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => hex && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
+        }
+    }
+
+    WebEngineProfilePrototype { id: kept; storageName: "noeis" }
+    Component.onCompleted: profile = kept.instance()  // not there to be had any sooner
+    backgroundColor: theme.background
+    settings.javascriptCanAccessClipboard: true
+
+    // What noeis.io's bar says in passing, its work under way and Think's focus,
+    // still shows, over the page's corner.
+    userScripts.collection: [{
+        name: "bar",
+        injectionPoint: WebEngineScript.DocumentReady,
+        sourceCode: "document.head.appendChild(document.createElement('style')).textContent = " + JSON.stringify(`
+            :root, body.noeis-editorial, body.noeis-editorial:has(.work-notes) { --noeis-topbar-height: 0px !important; --topbar-height: 0px !important }
+            body.noeis-editorial .app-shell-new__body.app-shell-new__body.app-shell-new__body:not(:has(.work-notes)) { padding-top: var(--noeis-topbar-air) !important }
+            body.noeis-editorial .topbar { position: fixed !important; inset: 4px 12px auto auto !important; width: auto !important; min-height: 0 !important }
+            .topbar, .topbar__content { padding: 0 !important }
+            body.noeis-editorial .topbar.topbar, .topbar__content { background: none !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; pointer-events: none }
+            .topbar::before, .topbar::after { display: none !important }
+            .topbar .system-status, .topbar .think-focus-mode { pointer-events: auto }
+            .topbar .system-status__trigger { width: auto !important; max-width: none !important; padding-inline: 8px !important }
+            html { scrollbar-width: thin; scrollbar-color: #8886 transparent }
+            .topbar__brand-nav, .topbar__search-slot, .topbar__theme, .topbar__utility-button, .topbar__menu { display: none !important }`)
+    }]
+
+    onNavigationRequested: request => {
+        if (!request.isMainFrame || here(request.url)) return
+        request.reject()
+        outside(request.url)
+    }
+    onNewWindowRequested: request => {
+        if (here(request.requestedUrl)) url = request.requestedUrl
+        else outside(request.requestedUrl)
+    }
+    Connections {
+        target: view.profile
+        function onDownloadRequested(download) { download.accept() }
+    }
+}

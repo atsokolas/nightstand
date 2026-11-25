@@ -15,6 +15,7 @@ class Theme : public QObject {
     Q_PROPERTY(QString background READ background NOTIFY changed)
     Q_PROPERTY(QString foreground READ foreground NOTIFY changed)
     Q_PROPERTY(QString selection READ selection NOTIFY changed)
+    Q_PROPERTY(QString fragment READ fragment NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
 
 public:
@@ -26,6 +27,8 @@ public:
     QString foreground() const { return color("foreground"); }
     QString selection() const { return color("selection"); }
     QString accentForeground() const;
+    // The theme as the fragment noeis.io reads: its own names for Omarchy's.
+    QString fragment() const;
     int radius() const { return m_radius; }
 
     // A theme's hex colours by name; Omarchy's fallbacks fill what it lacks.

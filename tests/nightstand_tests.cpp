@@ -118,6 +118,7 @@ private slots:
         QCOMPARE(theme.background(), QString("#ffffff"));
         QCOMPARE(theme.selection(), QString("#eeeeee"));
         QCOMPARE(theme.accentForeground(), QString("white"));
+        QCOMPARE(theme.fragment(), QString("omarchy-colors&background=ffffff&foreground=000000&accent=112233"));
         write(dir.path() + "/theme/colors.toml", "accent = \"#7aa2f7\"\n");
         QTRY_COMPARE(theme.background(), QString("#1a1b26"));
     }

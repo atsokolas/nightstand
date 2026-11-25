@@ -10,10 +10,12 @@
 #include <QFileInfo>
 #include <QTextStream>
 #include <QUrl>
+#include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
 #include "cli.h"
 #include "instance.h"
 #include "library.h"
+#include "model.h"
 #include "noeis.h"
 #include "portalfilepicker.h"
 #include "reader.h"
@@ -25,10 +27,12 @@ int main(int argc, char *argv[]) {
     const bool headless = argc > 1 && Cli::handles(QString::fromLocal8Bit(argv[1]));
     if (headless)
         qputenv("QT_QPA_PLATFORM", "offscreen");
+    else
+        QtWebEngineQuick::initialize();
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("nightstand");
-    app.setApplicationVersion("0.4.0");
+    app.setApplicationVersion("0.5.0");
     app.setDesktopFileName("nightstand");
     app.setWindowIcon(QIcon::fromTheme("nightstand"));
 
@@ -73,12 +77,15 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("reader", &reader);
     engine.rootContext()->setContextProperty("library", &library);
+    engine.rootContext()->setContextProperty("site", Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App));
     engine.load(QUrl("qrc:/Main.qml"));
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
     if (!window)
         return 1;
 
     auto open = [&](const QStringList &asked) {
+        if (!asked.isEmpty())
+            window->setProperty("place", 0);
         for (const auto &one : asked)
             if (one.startsWith(Instance::Piece))
                 reader.openPiece(one.mid(Instance::Piece.size()).section('/', 0, 0), one.section('/', 1));

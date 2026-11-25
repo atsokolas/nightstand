@@ -4,9 +4,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtCore
 
-// The reading window: your nightstand on the left, the piece on the right, in
-// the theme's page and ink, and what it added after the last paragraph. The
-// keyboard does the reading.
+// The bar, and under it a room of noeis.io or the reading window: your
+// nightstand on the left, the piece on the right, in the theme's page and ink,
+// and what it added after the last paragraph. The keyboard does the reading.
 ApplicationWindow {
     id: win
     width: 1120
@@ -14,7 +14,7 @@ ApplicationWindow {
     minimumWidth: 420
     minimumHeight: 320
     visible: true
-    title: reader.title ? reader.title + " — Noeis" : "Noeis"
+    title: place && room.item ? (room.item.title || "Noeis") : reader.title ? reader.title + " — Noeis" : "Noeis"
     color: theme.background
 
     Material.theme: Material.Dark
@@ -22,6 +22,41 @@ ApplicationWindow {
     Material.foreground: theme.foreground
     Material.background: theme.background
     Material.roundedScale: theme.radius
+
+    // The nightstand, read here, then noeis.io's rooms and pages, by their
+    // names and addresses there.
+    readonly property list<var> places: [
+        { name: qsTr("Nightstand"), path: "" },
+        { name: "Library", path: "/library" },
+        { name: "Books", path: "/books" },
+        { name: "Think", path: "/think" },
+        { name: "Wiki", path: "/wiki" },
+        { name: "Editions", path: "/editions" },
+        { name: "Judgment", path: "/judgment" },
+        { name: "Museum", path: "/museum" },
+        { name: "Work", path: "/work" },
+        { name: "Connections", path: "/connections" },
+        { name: "Settings", path: "/settings" },
+        { name: "Handed off", path: "/away" },
+        { name: "Help", path: "/how-to-use" }
+    ]
+    readonly property int rooms: 8
+    property int place: 0
+    readonly property bool reading: place === 0
+
+    // To a place by its number, or to a page within one.
+    function visit(number, path) {
+        reader.stopHere()
+        place = number
+        if (!number) return bar.forceActiveFocus()
+        room.active = true
+        room.item.go(path || places[number].path)
+        room.item.forceActiveFocus()
+    }
+    function placeOf(path) {
+        const at = places.findIndex(one => one.path && (path + "/").startsWith(one.path + "/"))
+        return at > 0 ? at : place
+    }
 
     property bool help: false
     property bool noting: false
@@ -39,8 +74,8 @@ ApplicationWindow {
         ["[  ]", qsTr("Narrower and wider page")],
         ["f", qsTr("Book or desktop typeface")],
         ["Ctrl+O", qsTr("Open a book or document")],
-        // noeis.io's rooms, by their names there.
-        ["1–5", "Library, Think, Wiki, Judgment, Editions"],
+        ["1–" + rooms, places.slice(1, rooms + 1).map(one => one.name).join(", ")],
+        ["Ctrl+0", qsTr("Nightstand")],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]
@@ -60,18 +95,18 @@ ApplicationWindow {
 
     onClosing: reader.stopHere()
 
-    // Reading keys rest while a note is being written.
+    // Reading keys rest while a note is being written, and in a room.
     component ReadingKey: Shortcut {
         context: Qt.ApplicationShortcut
-        enabled: !win.noting
+        enabled: win.reading && !win.noting
     }
     ReadingKey { sequences: ["J", "Down"]; onActivated: { reader.step(1); win.reveal() } }
     ReadingKey { sequences: ["K", "Up"]; onActivated: { reader.step(-1); win.reveal() } }
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: !win.noting && reader.cursor < reader.blocks.length; onActivated: { win.noting = true; note.forceActiveFocus() } }
-    ReadingKey { sequence: "O"; onActivated: reader.visit(0) }
+    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.blocks.length; onActivated: { win.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(1, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
     ReadingKey { sequences: ["+", "="]; onActivated: win.sized(1) }
@@ -81,15 +116,25 @@ ApplicationWindow {
     ReadingKey { sequence: "F"; onActivated: page.book = !page.book }
     ReadingKey { sequence: "Ctrl+O"; onActivated: reader.choose() }
     Instantiator {
-        model: 5
+        model: win.rooms
         delegate: ReadingKey {
             required property int index
             sequence: String(index + 1)
-            onActivated: reader.visit(index + 1)
+            onActivated: win.visit(index + 1)
+        }
+    }
+    // With Ctrl, from anywhere, a room's own typing included.
+    Instantiator {
+        model: win.rooms + 1
+        delegate: Shortcut {
+            required property int index
+            context: Qt.ApplicationShortcut
+            sequence: "Ctrl+" + index
+            onActivated: win.visit(index)
         }
     }
     ReadingKey { sequence: "?"; onActivated: win.help = !win.help }
-    ReadingKey { sequence: "Escape"; enabled: win.help; onActivated: win.help = false }
+    ReadingKey { sequence: "Escape"; enabled: win.reading && win.help; onActivated: win.help = false }
     ReadingKey { sequence: "Q"; onActivated: win.close() }
 
     // The paragraph you are on sits a third of the way down the page.
@@ -106,8 +151,41 @@ ApplicationWindow {
         function onCursorChanged() { Qt.callLater(win.reveal) }
     }
 
+    TopBar {
+        id: bar
+        anchors.left: parent.left
+        anchors.right: parent.right
+        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+        LayoutMirroring.childrenInherit: true
+        places: win.places
+        current: win.place
+        searchable: !win.reading
+        onChosen: number => win.visit(number)
+        onSearched: room.item.search()
+    }
+
+    // A room starts with the first one opened, so reading never waits on it.
+    Loader {
+        id: room
+        active: false
+        visible: !win.reading
+        anchors.top: bar.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        source: "Room.qml"
+    }
+    Connections {
+        target: room.item
+        function onUrlChanged() { if (!win.reading) win.place = win.placeOf(String(room.item.url).slice(site.length).replace(/[?#].*/, "")) }
+    }
+
     Item {
-        anchors.fill: parent
+        anchors.top: bar.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        visible: win.reading
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
 
@@ -120,14 +198,6 @@ ApplicationWindow {
             anchors.margins: win.gutter
             width: win.wide ? 260 : 0
             spacing: 4
-
-            Label {
-                text: qsTr("NIGHTSTAND")
-                opacity: win.muted
-                font.pixelSize: 12
-                font.letterSpacing: 1.2
-                bottomPadding: 6
-            }
 
             Repeater {
                 model: reader.rows

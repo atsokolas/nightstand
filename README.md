@@ -2,7 +2,8 @@
 
 Read what waits on your [Noeis](https://www.noeis.io) nightstand, or a book
 from this machine, a paragraph at a time, keep the passages worth keeping,
-and see what each piece added to what you already keep. An app for
+and see what each piece added to what you already keep, with every room of
+noeis.io along the top. An app for
 [Omarchy](https://omarchy.org), in your theme and from the keyboard.
 
 ![Noeis with made-up essays: the nightstand on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
@@ -13,6 +14,11 @@ Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
 sign out there and this follows.
 
+- **Every room.** Library, Books, Think, Wiki, Editions, Judgment, Museum and
+  Work open in this window, from the bar or by number. They are noeis.io itself:
+  sign in once, the first time one is opened. That sign-in is this app's own;
+  the nightstand goes on using the desktop's connection, and works without it.
+  Links to other sites open in your browser.
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
   iPad open at the same paragraph, and this opens where you stopped on them.
 - **Set for reading.** Text is set in a book face (Noto Serif), or your desktop's
@@ -44,12 +50,13 @@ sign out there and this follows.
 | `h` | Keep this paragraph |
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
 | `i` `x` | At the end: ink what it added, or strike it |
-| `o` | Open the piece, or the connection you are on, on noeis.io |
+| `o` | Open the piece, or the connection you are on, in its room |
 | `+` `-` | Larger and smaller type |
 | `[` `]` | Narrower and wider page |
 | `f` | Book or desktop typeface |
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
-| `1`–`5` | Library, Think, Wiki, Judgment, Editions on noeis.io |
+| `1`–`8` | Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
+| `Ctrl` + a number | The same from inside a room; `Ctrl+0` is the nightstand |
 | `q` | Quit |
 | `?` | These keys |
 
