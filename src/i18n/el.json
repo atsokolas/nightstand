@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Επόμενη και προηγούμενη παράγραφος",
   "Next and previous piece": "Επόμενο και προηγούμενο κείμενο",
   "NIGHTSTAND": "ΚΟΜΟΔΙΝΟ",
-  "nightstand opens EPUB, PDF and Markdown files.": "Το nightstand ανοίγει αρχεία EPUB, PDF και Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Δεν ήταν δυνατή η σύνδεση με το Noeis. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.",
   "Noeis did not take this file in. What you keep from it stays here.": "Το Noeis δεν δέχτηκε αυτό το αρχείο. Ό,τι κρατήσετε από αυτό μένει εδώ.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Το Noeis δεν αναγνωρίζει πια αυτή την επιφάνεια εργασίας. Συνδεθείτε από το σήμα του Noeis στη γραμμή.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n περιμένει συγχρονισμό",
     "other": "%n περιμένουν συγχρονισμό"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Το Noeis ανοίγει αρχεία EPUB, PDF και Markdown.",
+  "WHAT IT ADDED": "ΤΙ ΠΡΟΣΘΕΣΕ",
+  "Echoes": "Απηχεί",
+  "Argues with": "Αντικρούει",
+  "Answers": "Απαντά",
+  "Belongs on": "Ανήκει σε",
+  "Here: “%1”": "Εδώ: «%1»",
+  "Ink or strike what it added": "Μελανώστε ή διαγράψτε όσα πρόσθεσε",
+  "Larger and smaller type": "Μεγαλύτερα και μικρότερα γράμματα",
+  "Narrower and wider page": "Στενότερη και πλατύτερη σελίδα",
+  "Book or desktop typeface": "Γραμματοσειρά βιβλίου ή επιφάνειας εργασίας"
 }

@@ -1,13 +1,13 @@
 pkgname=nightstand
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
-pkgdesc='Read your Noeis nightstand and books a paragraph at a time, and keep the passages worth keeping'
+pkgdesc="Noeis on the desktop: read your nightstand and books, keep passages, and see what each added"
 arch=('x86_64' 'aarch64')
 url='https://github.com/atsokolas/nightstand'
 license=('ISC')
-# qt6-webengine carries Qt PDF; libarchive's bsdtar reads EPUBs; the portal
-# is the file chooser.
-depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-webengine' 'libarchive' 'xdg-utils' 'xdg-desktop-portal')
+# qt6-webengine carries Qt PDF; noto-fonts is the book face; libarchive's
+# bsdtar reads EPUBs; the portal is the file chooser.
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-webengine' 'noto-fonts' 'libarchive' 'xdg-utils' 'xdg-desktop-portal')
 makedepends=('gcc' 'make')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')

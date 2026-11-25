@@ -12,7 +12,6 @@
   "Next and previous paragraph": "الفقرة التالية والسابقة",
   "Next and previous piece": "النص التالي والسابق",
   "NIGHTSTAND": "منضدة السرير",
-  "nightstand opens EPUB, PDF and Markdown files.": "يفتح nightstand ملفات EPUB وPDF وMarkdown.",
   "Noeis could not be reached. Check your connection and try again.": "تعذر الوصول إلى Noeis. تحقق من اتصالك وحاول مرة أخرى.",
   "Noeis did not take this file in. What you keep from it stays here.": "لم يستقبل Noeis هذا الملف. ما تحفظه منه يبقى هنا.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "لم يعد Noeis يعرف سطح المكتب هذا. اتصل من علامة Noeis في الشريط.",
@@ -40,5 +39,16 @@
     "few": "%n عناصر تنتظر المزامنة",
     "many": "%n عنصرًا ينتظر المزامنة",
     "other": "%n عنصر ينتظر المزامنة"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "يفتح Noeis ملفات EPUB وPDF وMarkdown.",
+  "WHAT IT ADDED": "ما أضافه",
+  "Echoes": "يردّد صدى",
+  "Argues with": "يجادل",
+  "Answers": "يجيب عن",
+  "Belongs on": "ينتمي إلى",
+  "Here: “%1”": "هنا: “%1”",
+  "Ink or strike what it added": "ثبّت بالحبر أو اشطب ما أضافه",
+  "Larger and smaller type": "خط أكبر وأصغر",
+  "Narrower and wider page": "صفحة أضيق وأعرض",
+  "Book or desktop typeface": "خط الكتاب أو خط سطح المكتب"
 }

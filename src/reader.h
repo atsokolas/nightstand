@@ -10,7 +10,8 @@
 #include <QVariantList>
 
 // The window's one job: read what waits on your nightstand, or a book from
-// this machine, a paragraph at a time, and keep the passages worth keeping.
+// this machine, a paragraph at a time, keep the passages worth keeping, and see what it
+// added at the end.
 // Where you stop is remembered here and on Noeis, so the web and the iPad
 // open at the same paragraph.
 class Reader : public QObject {
@@ -21,6 +22,7 @@ class Reader : public QObject {
     Q_PROPERTY(QString byline READ byline NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList blocks READ blocks NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList kept READ kept NOTIFY keptChanged)
+    Q_PROPERTY(QVariantList added READ added NOTIFY addedChanged)
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
 
@@ -33,6 +35,8 @@ public:
     QString byline() const { return m_piece.byline; }
     QVariantList blocks() const;
     QVariantList kept() const;
+    // What it added, walked to after the last paragraph; in pencil until inked.
+    QVariantList added() const { return Model::connections(m_added); }
     int cursor() const { return m_cursor; }
     QString line() const { return m_line; }
 
@@ -40,13 +44,17 @@ public:
     Q_INVOKABLE void start();
     // A file from this machine, read here and brought into your Library.
     Q_INVOKABLE void openFile(const QString &path);
+    // A piece by its id, at a passage you kept if one is named.
+    void openPiece(const QString &article, const QString &passage = {});
     // The desktop's file chooser, for a book to open.
     Q_INVOKABLE void choose();
-    Q_INVOKABLE void select(int index);
+    Q_INVOKABLE void select(int index, const QString &passage = {});
     Q_INVOKABLE void step(int by);
     Q_INVOKABLE void turn(int by);
     Q_INVOKABLE void keep(const QString &note = {});
-    // The piece on noeis.io, or with a room's number (1–5), that room.
+    Q_INVOKABLE void ink();
+    Q_INVOKABLE void strike();
+    // The piece, or the connection you are on, on noeis.io; or with a room's number (1–5), that room.
     Q_INVOKABLE void visit(int room = 0);
     // Where you are is written down now, as on quitting or turning the page.
     Q_INVOKABLE void stopHere();
@@ -56,6 +64,7 @@ signals:
     void pieceChanged();
     void cursorChanged();
     void keptChanged();
+    void addedChanged();
     void lineChanged();
 
 private:
@@ -68,7 +77,10 @@ private:
     int find(const QString &key) const;
     void load();
     void show(const Model::Piece &piece, const QJsonObject &article);
-    void resume(int seq);
+    void resume(int seq, const QJsonObject &article = {});
+    void ask(int seq, const QString &article);
+    void setAdded(const QJsonArray &added);
+    int connection() const;
     void upload(const QString &sha, const QString &file);
     void prefetch(int from);
     void setCursor(int cursor);
@@ -78,13 +90,16 @@ private:
     Transport *m_transport;
     Library *m_library;
     FilePicker *m_picker;
-    QList<Entry> m_files, m_nightstand;
-    QList<Entry> entries() const { return m_files + m_nightstand; }
+    // What you opened yourself, then what waits.
+    QList<Entry> m_opened, m_nightstand;
+    QList<Entry> entries() const { return m_opened + m_nightstand; }
     int m_index = 0;
     int m_seq = 0;
     QString m_shown;
     Model::Piece m_piece;
     QStringList m_passages;
+    QString m_passage;
+    QJsonArray m_added;
     int m_cursor = 0;
     QString m_line;
     QTimer m_stopping;

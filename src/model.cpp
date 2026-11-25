@@ -2,7 +2,6 @@
 
 #include <QCoreApplication>
 #include <QHash>
-#include <QJsonArray>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -123,6 +122,31 @@ QVariantMap Row::toMap() const {
 
 QString articlePath(const QString &id) {
     return "/library?articleId=" + QString::fromUtf8(QUrl::toPercentEncoding(id));
+}
+
+QVariantList connections(const QJsonArray &added) {
+    static const QHash<QString, const char *> leads{
+        {"echo", QT_TRANSLATE_NOOP("Model", "Echoes")}, {"argues", QT_TRANSLATE_NOOP("Model", "Argues with")},
+        {"answers", QT_TRANSLATE_NOOP("Model", "Answers")}, {"belongs", QT_TRANSLATE_NOOP("Model", "Belongs on")}};
+    QVariantList rows;
+    for (const auto &value : added) {
+        const QJsonObject connection = value.toObject(), to = connection.value("to").toObject();
+        const QString title = firstOf(to, {"title"}), quote = clip(to.value("quote").toString(), QuoteChars);
+        rows.append(QVariantMap{{"lead", tr(leads.value(connection.value("kind").toString(), ""))},
+                                {"text", quote.isEmpty() ? title : "“" + quote + "”"},
+                                {"source", quote.isEmpty() ? QString() : title},
+                                {"says", clip(connection.value("says").toString(), QuoteChars)},
+                                {"inked", connection.value("inked").toVariant().toBool()}});
+    }
+    return rows;
+}
+
+QString connectionPath(const QJsonObject &connection) {
+    const QJsonObject to = connection.value("to").toObject();
+    const QString type = to.value("type").toString(), id = QString::fromUtf8(QUrl::toPercentEncoding(to.value("id").toString()));
+    if (type == "question") return "/think?tab=questions&questionId=" + id;
+    if (type == "wiki_page") return "/wiki/workspace?page=" + id;
+    return articlePath(to.value("articleId").toString()) + "&highlightId=" + id;
 }
 
 QString importedArticle(const QJsonObject &reply) {

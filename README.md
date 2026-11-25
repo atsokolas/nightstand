@@ -1,24 +1,31 @@
-# nightstand
+# Noeis for Omarchy
 
 Read what waits on your [Noeis](https://www.noeis.io) nightstand, or a book
-from this machine, a paragraph at a time, and keep the passages worth
-keeping. An app for [Omarchy](https://omarchy.org), in your theme and from the
-keyboard.
+from this machine, a paragraph at a time, keep the passages worth keeping,
+and see what each piece added to what you already keep. An app for
+[Omarchy](https://omarchy.org), in your theme and from the keyboard.
 
-![nightstand with made-up essays: the nightstand on the left, a piece on the right, one passage kept](docs/screenshot.png)
+![Noeis with made-up essays: the nightstand on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
 
-nightstand uses the connection you approve in the Noeis mark on the Omarchy
-bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It reads
+It is Noeis in the launcher and `nightstand` on the command line, where `noeis`
+is the Noeis CLI. It uses the connection you approve in the Noeis mark on the
+Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It reads
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
-sign out there and nightstand follows.
+sign out there and this follows.
 
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
-  iPad open at the same paragraph, and nightstand opens where you stopped on
-  them.
+  iPad open at the same paragraph, and this opens where you stopped on them.
+- **Set for reading.** Text is set in a book face (Noto Serif), or your desktop's
+  own, at the size and width you choose; it stays as you leave it.
+- **An ending.** After the last paragraph, what the piece added: the passages it
+  echoes or argues with, the questions it answers, the pages it belongs on. Each
+  is in pencil until you ink it, which keeps the connection, or strike it, and
+  it is never offered again. Nothing connected is nothing shown.
 - **The nightstand opens offline.** Each piece on it is fetched once in the
   background and kept on this desktop.
-- **What you keep is never lost.** A passage, a note, or where you stopped goes
-  into an outbox first and is sent when Noeis can be reached, oldest first.
+- **What you keep is never lost.** A passage, a note, what you inked or struck,
+  or where you stopped goes into an outbox first and is sent when Noeis can be
+  reached, oldest first.
 - **Books from this machine**: EPUB, PDF and Markdown open in the same window
   (Ctrl+O, the launcher, `nightstand open <file>`, or dropped on the window) and
   are brought into your Library, so what you keep from them lands there too. A
@@ -36,7 +43,11 @@ sign out there and nightstand follows.
 | `n` `p` | Next and previous piece |
 | `h` | Keep this paragraph |
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
-| `o` | Open the piece on noeis.io |
+| `i` `x` | At the end: ink what it added, or strike it |
+| `o` | Open the piece, or the connection you are on, on noeis.io |
+| `+` `-` | Larger and smaller type |
+| `[` `]` | Narrower and wider page |
+| `f` | Book or desktop typeface |
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
 | `1`–`5` | Library, Think, Wiki, Judgment, Editions on noeis.io |
 | `q` | Quit |
@@ -54,6 +65,7 @@ it could not, with the reason on stderr.
 nightstand next --json
 nightstand keep <article-id> --text "The passage." --note "Why." --json
 nightstand open [file]
+nightstand read <article-id> [passage-id]
 nightstand skill install   # teaches Claude these commands
 ```
 
@@ -63,8 +75,8 @@ be reached and the passage will be sent later.
 ## Build
 
 Omarchy brings everything it needs: Qt 6 (with Qt PDF, from `qt6-webengine`),
-`bsdtar` for EPUBs, `xdg-open` for noeis.io, and xdg-desktop-portal for the file
-chooser.
+Noto Serif (`noto-fonts`), `bsdtar` for EPUBs, `xdg-open` for noeis.io, and
+xdg-desktop-portal for the file chooser.
 
 ```sh
 bin/build      # build/nightstand
@@ -77,7 +89,7 @@ bin/install    # makepkg -fsi: the binary, launcher entry and icon
 `~/.local/share/nightstand/library.sqlite` (in a `0700` directory): copies of
 pieces you have read, where you stopped in each, which local files are which
 Library sources, and the outbox. Deleting it loses only what has not yet been
-sent.
+sent. `~/.config/nightstand/page.ini`: the typeface, size and width you read in.
 
 Requests go to Noeis's API over https only, with a deadline, and an answer
 past 16 MB is dropped unread. `NOEIS_API_URL` and `NOEIS_APP_URL` point it at

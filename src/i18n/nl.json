@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Volgende en vorige alinea",
   "Next and previous piece": "Volgende en vorige tekst",
   "NIGHTSTAND": "NACHTKASTJE",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand opent EPUB-, PDF- en Markdown-bestanden.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis heeft dit bestand niet opgenomen. Wat je eruit bewaart, blijft hier.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis kent dit bureaublad niet meer. Maak verbinding via het Noeis-teken in de balk.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n wacht op synchronisatie",
     "other": "%n wachten op synchronisatie"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis opent EPUB-, PDF- en Markdown-bestanden.",
+  "WHAT IT ADDED": "WAT HET TOEVOEGDE",
+  "Echoes": "Weerklinkt",
+  "Argues with": "Spreekt tegen",
+  "Answers": "Beantwoordt",
+  "Belongs on": "Hoort bij",
+  "Here: “%1”": "Hier: ‘%1’",
+  "Ink or strike what it added": "Met inkt vastleggen of schrappen wat het toevoegde",
+  "Larger and smaller type": "Grotere en kleinere letters",
+  "Narrower and wider page": "Smallere en bredere pagina",
+  "Book or desktop typeface": "Boekletter of bureaubladletter"
 }

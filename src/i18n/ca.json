@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Paràgraf següent i anterior",
   "Next and previous piece": "Text següent i anterior",
   "NIGHTSTAND": "TAULETA DE NIT",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand obre fitxers EPUB, PDF i Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "No s'ha pogut contactar amb Noeis. Comproveu la connexió i torneu-ho a provar.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis no ha acceptat aquest fitxer. El que en deseu es queda aquí.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis ja no reconeix aquest escriptori. Connecteu-vos des de la marca de Noeis a la barra.",
@@ -37,5 +36,16 @@
     "one": "%n pendent de sincronitzar",
     "many": "%n pendents de sincronitzar",
     "other": "%n pendents de sincronitzar"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis obre fitxers EPUB, PDF i Markdown.",
+  "WHAT IT ADDED": "QUÈ HI HA AFEGIT",
+  "Echoes": "Es fa ressò de",
+  "Argues with": "Discuteix amb",
+  "Answers": "Respon a",
+  "Belongs on": "Pertany a",
+  "Here: “%1”": "Aquí: «%1»",
+  "Ink or strike what it added": "Passeu a tinta o ratlleu el que hi ha afegit",
+  "Larger and smaller type": "Lletra més gran i més petita",
+  "Narrower and wider page": "Pàgina més estreta i més ampla",
+  "Book or desktop typeface": "Lletra de llibre o de l'escriptori"
 }

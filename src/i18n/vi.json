@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Đoạn tiếp theo và trước",
   "Next and previous piece": "Bài tiếp theo và trước",
   "NIGHTSTAND": "TỦ ĐẦU GIƯỜNG",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand mở tệp EPUB, PDF và Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Không kết nối được với Noeis. Hãy kiểm tra kết nối rồi thử lại.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis không nhận tệp này. Những gì bạn giữ từ tệp sẽ ở lại đây.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis không còn nhận ra máy này. Hãy kết nối từ dấu Noeis trên thanh.",
@@ -35,5 +34,16 @@
   "Books and documents": "Sách và tài liệu",
   "%n waiting to sync": {
     "other": "%n mục chờ đồng bộ"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis mở tệp EPUB, PDF và Markdown.",
+  "WHAT IT ADDED": "ĐIỀU NÓ THÊM VÀO",
+  "Echoes": "Vọng lại",
+  "Argues with": "Tranh luận với",
+  "Answers": "Trả lời",
+  "Belongs on": "Thuộc về",
+  "Here: “%1”": "Ở đây: “%1”",
+  "Ink or strike what it added": "Đồ mực hoặc gạch bỏ điều nó thêm vào",
+  "Larger and smaller type": "Chữ to hơn và nhỏ hơn",
+  "Narrower and wider page": "Trang hẹp hơn và rộng hơn",
+  "Book or desktop typeface": "Phông sách hoặc phông màn hình"
 }

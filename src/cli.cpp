@@ -123,7 +123,7 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
         return fail(err, tr("Connect from the Noeis mark on the bar first."));
     if (command == "next") return next(asJson, transport, library, out, err);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, QStringLiteral("Usage: nightstand [open [file]] | next | keep | skill install"));
+    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage]] | next | keep | skill install"));
 }
 
 }

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Następny i poprzedni akapit",
   "Next and previous piece": "Następny i poprzedni tekst",
   "NIGHTSTAND": "STOLIK NOCNY",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand otwiera pliki EPUB, PDF i Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Nie udało się połączyć z Noeis. Sprawdź połączenie i spróbuj ponownie.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis nie przyjął tego pliku. To, co z niego zachowasz, zostaje tutaj.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis nie rozpoznaje już tego pulpitu. Połącz się przez znak Noeis na pasku.",
@@ -38,5 +37,16 @@
     "few": "Czeka na synchronizację: %n",
     "many": "Czeka na synchronizację: %n",
     "other": "Czeka na synchronizację: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis otwiera pliki EPUB, PDF i Markdown.",
+  "WHAT IT ADDED": "CO TO DODAŁO",
+  "Echoes": "Pobrzmiewa",
+  "Argues with": "Spiera się z",
+  "Answers": "Odpowiada na",
+  "Belongs on": "Należy do",
+  "Here: “%1”": "Tutaj: „%1”",
+  "Ink or strike what it added": "Utrwal atramentem lub skreśl to, co dodało",
+  "Larger and smaller type": "Większe i mniejsze litery",
+  "Narrower and wider page": "Węższa i szersza strona",
+  "Book or desktop typeface": "Krój książkowy lub krój pulpitu"
 }

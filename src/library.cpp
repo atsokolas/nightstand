@@ -83,6 +83,14 @@ void Library::keep(const QString &key, const QString &article, const QJsonObject
     enqueue("keep", key, article, passage);
 }
 
+void Library::ink(const QString &article, const QJsonObject &connection) {
+    enqueue("ink", article, article, connection);
+}
+
+void Library::strike(const QString &article, const QJsonObject &connection) {
+    enqueue("strike", article, article, connection);
+}
+
 QString Library::articleForFile(const QString &sha) const {
     auto query = run(m_db, "SELECT article FROM files WHERE sha = ?", {sha});
     return query.next() ? query.value(0).toString() : QString();
@@ -109,6 +117,17 @@ void Library::enqueue(const QString &kind, const QString &key, const QString &ar
     flush();
 }
 
+// Where each kind of writing goes, by its article.
+static QPair<QString, QString> door(const QString &kind, const QString &article) {
+    static const QHash<QString, QPair<QString, QString>> doors{
+        {"place", {"PUT", "/api/articles/%1/reading-state"}},
+        {"keep", {"POST", "/articles/%1/highlights"}},
+        {"ink", {"POST", "/api/added/%1/ink"}},
+        {"strike", {"POST", "/api/added/%1/strike"}}};
+    const auto found = doors.value(kind);
+    return {found.first, found.second.arg(QString::fromUtf8(QUrl::toPercentEncoding(article)))};
+}
+
 // One at a time, oldest first. Not reached, a refused connection, a
 // permission this desktop does not hold yet, or a server error leaves the
 // rest for the next flush; anything else Noeis refuses is let go, so one bad
@@ -121,12 +140,9 @@ void Library::flush() {
     if (!query.next())
         return;
     const qint64 seq = query.value(0).toLongLong();
-    const QString article = QString::fromUtf8(QUrl::toPercentEncoding(query.value(2).toString()));
-    const bool place = query.value(1).toString() == "place";
+    const auto [method, path] = door(query.value(1).toString(), query.value(2).toString());
     m_flushing = true;
-    m_transport->send(place ? "PUT" : "POST",
-                      place ? "/api/articles/" + article + "/reading-state" : "/articles/" + article + "/highlights",
-                      object(query.value(3)), [this, seq](int status, const QJsonObject &reply) {
+    m_transport->send(method, path, object(query.value(3)), [this, seq](int status, const QJsonObject &reply) {
         m_flushing = false;
         if (!status || status == 401 || status == 403 || status == 429 || status >= 500) {
             m_retry.start();

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "下一段與上一段",
   "Next and previous piece": "下一篇與上一篇",
   "NIGHTSTAND": "床頭櫃",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand 可開啟 EPUB、PDF 和 Markdown 檔案。",
   "Noeis could not be reached. Check your connection and try again.": "無法連上 Noeis。請檢查網路後再試。",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis 沒有收下這個檔案。你從中保留的內容會留在這裡。",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis 已不再認得這台電腦。請從列上的 Noeis 標誌連線。",
@@ -35,5 +34,16 @@
   "Books and documents": "書籍與文件",
   "%n waiting to sync": {
     "other": "%n 項等待同步"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis 可開啟 EPUB、PDF 和 Markdown 檔案。",
+  "WHAT IT ADDED": "它帶來了什麼",
+  "Echoes": "呼應",
+  "Argues with": "反駁",
+  "Answers": "回答",
+  "Belongs on": "屬於",
+  "Here: “%1”": "這裡：「%1」",
+  "Ink or strike what it added": "落墨確認或劃去它帶來的內容",
+  "Larger and smaller type": "放大和縮小文字",
+  "Narrower and wider page": "收窄和加寬頁面",
+  "Book or desktop typeface": "書籍字型或桌面字型"
 }

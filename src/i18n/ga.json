@@ -12,7 +12,6 @@
   "Next and previous paragraph": "An chéad alt eile agus an ceann roimhe",
   "Next and previous piece": "An chéad téacs eile agus an ceann roimhe",
   "NIGHTSTAND": "BORD TAOBH LEAPA",
-  "nightstand opens EPUB, PDF and Markdown files.": "Osclaíonn nightstand comhaid EPUB, PDF agus Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Níorbh fhéidir Noeis a bhaint amach. Seiceáil do cheangal agus bain triail eile as.",
   "Noeis did not take this file in. What you keep from it stays here.": "Níor ghlac Noeis leis an gcomhad seo. Fanann a gcoinníonn tú as anseo.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Ní aithníonn Noeis an deasc seo a thuilleadh. Ceangail ó mharc Noeis sa bharra.",
@@ -39,5 +38,16 @@
     "few": "Ag fanacht le sioncronú: %n",
     "many": "Ag fanacht le sioncronú: %n",
     "other": "Ag fanacht le sioncronú: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Osclaíonn Noeis comhaid EPUB, PDF agus Markdown.",
+  "WHAT IT ADDED": "CAD A CHUIR SÉ LEIS",
+  "Echoes": "Macalla ar",
+  "Argues with": "Ag argóint le",
+  "Answers": "Freagraíonn",
+  "Belongs on": "Baineann le",
+  "Here: “%1”": "Anseo: “%1”",
+  "Ink or strike what it added": "Cuir dúch ar ar chuir sé leis, nó scrios amach é",
+  "Larger and smaller type": "Cló níos mó agus níos lú",
+  "Narrower and wider page": "Leathanach níos cúinge agus níos leithne",
+  "Book or desktop typeface": "Cló leabhair nó cló na deisce"
 }

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "ඊළඟ සහ පෙර ඡේදය",
   "Next and previous piece": "ඊළඟ සහ පෙර ලිපිය",
   "NIGHTSTAND": "ඇඳ ළඟ මේසය",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand EPUB, PDF සහ Markdown ගොනු විවෘත කරයි.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis වෙත ළඟා විය නොහැකි විය. ඔබේ සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis මෙම ගොනුව භාර නොගත්තේය. එයින් ඔබ තබන දේ මෙහි රැඳේ.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis තවදුරටත් මෙම ඩෙස්ක්ටොපය හඳුනා නොගනී. තීරුවේ Noeis සලකුණෙන් සම්බන්ධ වන්න.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "සමමුහුර්ත වීමට %n ක් රැඳී ඇත",
     "other": "සමමුහුර්ත වීමට %n ක් රැඳී ඇත"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis EPUB, PDF සහ Markdown ගොනු විවෘත කරයි.",
+  "WHAT IT ADDED": "එයින් එක් වූ දේ",
+  "Echoes": "දෝංකාර දෙයි",
+  "Argues with": "එකඟ නොවේ",
+  "Answers": "පිළිතුරු දෙයි",
+  "Belongs on": "අයත් වන්නේ",
+  "Here: “%1”": "මෙහි: “%1”",
+  "Ink or strike what it added": "එක් වූ දේ තීන්තෙන් තහවුරු කරන්න හෝ කපා හරින්න",
+  "Larger and smaller type": "ලොකු සහ කුඩා අකුරු",
+  "Narrower and wider page": "පටු සහ පළල් පිටුව",
+  "Book or desktop typeface": "පොතේ හෝ ඩෙස්ක්ටොප් අකුරු"
 }

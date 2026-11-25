@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Aya inayofuata na iliyotangulia",
   "Next and previous piece": "Makala inayofuata na iliyotangulia",
   "NIGHTSTAND": "MEZA YA KANDO YA KITANDA",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand hufungua faili za EPUB, PDF na Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis haikupatikana. Angalia muunganisho wako kisha ujaribu tena.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis haikupokea faili hii. Unachohifadhi kutoka kwayo kinabaki hapa.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis haitambui tena kompyuta hii. Unganisha kutoka alama ya Noeis kwenye upau.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n inasubiri kusawazishwa",
     "other": "%n zinasubiri kusawazishwa"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis hufungua faili za EPUB, PDF na Markdown.",
+  "WHAT IT ADDED": "ILICHOONGEZA",
+  "Echoes": "Inarudia",
+  "Argues with": "Inapinga",
+  "Answers": "Inajibu",
+  "Belongs on": "Mahali pake ni",
+  "Here: “%1”": "Hapa: “%1”",
+  "Ink or strike what it added": "Thibitisha kwa wino au kata ilichoongeza",
+  "Larger and smaller type": "Herufi kubwa na ndogo zaidi",
+  "Narrower and wider page": "Ukurasa mwembamba na mpana zaidi",
+  "Book or desktop typeface": "Herufi za kitabu au za eneo-kazi"
 }

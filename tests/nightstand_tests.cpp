@@ -303,6 +303,103 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // The end of a piece: what it added is walked to after the last paragraph,
+    // inked or struck through the outbox, and there offline too.
+    void theEndingIsInkedOrStruck() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        auto connection = [](const char *kind, const char *key, const QJsonObject &to) {
+            return QJsonObject{{"kind", kind}, {"key", key}, {"to", to}, {"inked", QJsonValue::Null}};
+        };
+        const QJsonObject echo = connection("echo", "highlight:h1", {{"type", "highlight"}, {"id", "h1"}, {"articleId", "a7"}, {"title", "On Waiting"}, {"quote", "Patience is\u202e a practice."}});
+        QJsonObject argues = connection("argues", "wiki_page:w1", {{"type", "wiki_page"}, {"id", "w1"}, {"title", "Speed"}, {"quote", "Faster is better."}});
+        argues["says"] = "Slow is better.";
+        const QJsonObject answers = connection("answers", "question:q1", {{"type", "question"}, {"id", "q1"}, {"title", "Why wait?"}});
+        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{QJsonObject{{"_id", "a1"}, {"title", "On Patience"}}}}}};
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
+        noeis.answers["GET /api/added/a1"] = {200, {{"added", QJsonArray{echo, argues, answers}}}};
+        noeis.answers["PUT /api/articles/a1/reading-state"] = {200, {}};
+        noeis.answers["POST /api/added/a1/ink"] = {200, {}};
+        noeis.answers["POST /api/added/a1/strike"] = {200, {}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.start();
+        QTRY_COMPARE(reader.added().size(), 3);
+        QTRY_COMPARE(reader.blocks().size(), Essay.size());
+        QCOMPARE(reader.added()[0].toMap()["text"].toString(), QString("“Patience is a practice.”"));
+        QCOMPARE(reader.added()[1].toMap()["says"].toString(), QString("Slow is better."));
+        QCOMPARE(reader.added()[2].toMap()["text"].toString(), QString("Why wait?"));
+        QCOMPARE(Model::connectionPath(echo), QString("/library?articleId=a7&highlightId=h1"));
+        QCOMPARE(Model::connectionPath(argues), QString("/wiki/workspace?page=w1"));
+        QCOMPARE(Model::connectionPath(answers), QString("/think?tab=questions&questionId=q1"));
+
+        reader.ink();                                            // among the paragraphs, nothing to ink
+        QCOMPARE(noeis.count("POST", "/api/added/a1/ink"), 0);
+        for (int i = 0; i < 4; ++i) reader.step(1);
+        QCOMPARE(reader.cursor(), 4);
+        reader.keep();                                           // nor a paragraph to keep at the end
+        reader.ink();
+        reader.ink();                                            // once is enough
+        QTRY_COMPARE(noeis.count("POST", "/api/added/a1/ink"), 1);
+        const auto inked = std::find_if(noeis.sent.begin(), noeis.sent.end(), [](const auto &s) { return s.method == "POST"; });
+        QCOMPARE(inked->body, QJsonObject({{"key", "highlight:h1"}, {"kind", "echo"}}));
+        reader.strike();                                         // what is inked is not struck
+        reader.step(1);
+        reader.strike();
+        QTRY_COMPARE(noeis.count("POST", "/api/added/a1/strike"), 1);
+        QCOMPARE(noeis.sent.last().body["key"].toString(), QString("wiki_page:w1"));
+        QCOMPARE(reader.added().size(), 2);
+        reader.stopHere();                                       // the end is the last paragraph's place
+        QCOMPARE(library.place("a1"), 3);
+
+        noeis.online = false;
+        Reader later(&noeis, &library);
+        later.start();
+        QCOMPARE(later.added().size(), 2);
+        QVERIFY(later.added()[0].toMap()["inked"].toBool());
+    }
+
+    // A piece named by the plugin opens at the passage named with it.
+    void aPieceOpensAtItsPassage() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        QJsonObject piece = article("On Patience", Essay);
+        piece["highlights"] = QJsonArray{QJsonObject{{"_id", "h3"}, {"text", Essay[2]}}};
+        noeis.answers["GET /articles/a9"] = {200, piece};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.openPiece("a9", "h3");
+        QTRY_COMPARE(reader.title(), QString("On Patience"));
+        QCOMPARE(reader.cursor(), 2);
+        QCOMPARE(reader.rows()[0].toMap()["title"].toString(), QString("On Patience"));
+        reader.openPiece("a9");
+        QCOMPARE(reader.rows().size(), 1);
+    }
+
+    // Every language says everything the app says.
+    void everyCatalogIsWhole() {
+        QStringList said;
+        const QDir src(QFINDTESTDATA("../src"));
+        static const QRegularExpression call("(?:qsTr|\\btr|QT_TRANSLATE_NOOP)\\((?:\"Model\", )?\"((?:[^\"\\\\]|\\\\.)+)\"");
+        for (const auto &name : src.entryList({"*.cpp", "*.qml"})) {
+            QFile file(src.filePath(name));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            for (auto it = call.globalMatch(QString::fromUtf8(file.readAll())); it.hasNext();)
+                said << it.next().captured(1);
+        }
+        QVERIFY(said.contains("Argues with") && said.contains("WHAT IT ADDED"));
+        const QDir catalogs(src.filePath("i18n"));
+        QCOMPARE(catalogs.entryList({"*.json"}).size(), 50);
+        for (const auto &name : catalogs.entryList({"*.json"})) {
+            if (name == "en.json") continue;
+            QFile file(catalogs.filePath(name));
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QJsonObject strings = QJsonDocument::fromJson(file.readAll()).object();
+            for (const auto &text : said)
+                QVERIFY2(strings.contains(text), qPrintable(name + ": " + text));
+        }
+    }
+
     // A book Noeis already holds is that piece: what you keep goes to it.
     void aReuploadedBookKeepsToTheCopyAlreadyThere() {
         QCOMPARE(Model::importedArticle({{"articleIds", QJsonArray{"new"}}, {"heldArticleIds", QJsonArray{"held"}}}), QString("new"));
@@ -355,9 +452,9 @@ private slots:
         Instance window(name);
         QVERIFY(window.listen());
         QSignalSpy asked(&window, &Instance::asked);
-        QVERIFY(Instance::handOff({"/books/a.md", "/books/b c.epub"}, name));
+        QVERIFY(Instance::handOff({"/books/a.md", Instance::Piece + "a1/h1"}, name));
         QTRY_COMPARE(asked.size(), 1);
-        QCOMPARE(asked[0][0].toStringList(), QStringList({"/books/a.md", "/books/b c.epub"}));
+        QCOMPARE(asked[0][0].toStringList(), QStringList({"/books/a.md", "piece:a1/h1"}));
         QVERIFY(Instance::handOff({}, name));      // just come forward
         QTRY_COMPARE(asked.size(), 2);
         QVERIFY(asked[1][0].toStringList().isEmpty());

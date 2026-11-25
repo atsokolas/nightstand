@@ -12,7 +12,6 @@
   "Next and previous paragraph": "পরের ও আগের অনুচ্ছেদ",
   "Next and previous piece": "পরের ও আগের লেখা",
   "NIGHTSTAND": "নাইটস্ট্যান্ড",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand EPUB, PDF ও Markdown ফাইল খোলে।",
   "Noeis could not be reached. Check your connection and try again.": "Noeis-এ পৌঁছানো গেল না। সংযোগ দেখে আবার চেষ্টা করুন।",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis এই ফাইলটি নেয়নি। এ থেকে যা রাখবেন, তা এখানেই থাকবে।",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis আর এই ডেস্কটপ চেনে না। বারের Noeis চিহ্ন থেকে সংযোগ করুন।",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%nটি সিঙ্কের অপেক্ষায়",
     "other": "%nটি সিঙ্কের অপেক্ষায়"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis EPUB, PDF ও Markdown ফাইল খোলে।",
+  "WHAT IT ADDED": "যা যোগ করল",
+  "Echoes": "প্রতিধ্বনি করে",
+  "Argues with": "তর্ক করে",
+  "Answers": "উত্তর দেয়",
+  "Belongs on": "এর জায়গা",
+  "Here: “%1”": "এখানে: “%1”",
+  "Ink or strike what it added": "যা যোগ করল তা কালিতে রাখুন বা কেটে দিন",
+  "Larger and smaller type": "বড় ও ছোট অক্ষর",
+  "Narrower and wider page": "সরু ও চওড়া পাতা",
+  "Book or desktop typeface": "বইয়ের বা ডেস্কটপের হরফ"
 }

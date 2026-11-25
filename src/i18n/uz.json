@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Keyingi va oldingi xatboshi",
   "Next and previous piece": "Keyingi va oldingi matn",
   "NIGHTSTAND": "TUNGI STOLCHA",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand EPUB, PDF va Markdown fayllarini ochadi.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis bilan bogʻlanib boʻlmadi. Ulanishni tekshirib, qayta urinib koʻring.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis bu faylni qabul qilmadi. Undan saqlaganingiz shu yerda qoladi.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis endi bu ish stolini tanimaydi. Paneldagi Noeis belgisidan ulaning.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n ta sinxronlashni kutmoqda",
     "other": "%n ta sinxronlashni kutmoqda"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis EPUB, PDF va Markdown fayllarini ochadi.",
+  "WHAT IT ADDED": "NIMA QOʻSHDI",
+  "Echoes": "Aks-sado beradi",
+  "Argues with": "Bahslashadi",
+  "Answers": "Javob beradi",
+  "Belongs on": "Oʻrni",
+  "Here: “%1”": "Bu yerda: “%1”",
+  "Ink or strike what it added": "Qoʻshganini siyoh bilan tasdiqlash yoki oʻchirish",
+  "Larger and smaller type": "Kattaroq va kichikroq harflar",
+  "Narrower and wider page": "Torroq va kengroq sahifa",
+  "Book or desktop typeface": "Kitob yoki ish stoli shrifti"
 }

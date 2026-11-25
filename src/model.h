@@ -5,10 +5,12 @@
 // where a reading place points, and how a failure reads. The same decisions
 // as the Omarchy plugin's Model.js, so the desktop reads one way.
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QString>
 #include <QVariantMap>
+#include <QVariantList>
 
 namespace Model {
 
@@ -23,6 +25,7 @@ constexpr qint64 ReplyBytes = 16 * 1024 * 1024;
 constexpr int TitleChars = 300;
 constexpr int BlockChars = 20000;
 constexpr int MaxBlocks = 10000;
+constexpr int QuoteChars = 280;
 
 // What the server's reading place holds, as its route bounds it.
 constexpr int AnchorChars = 6000;
@@ -58,6 +61,10 @@ Blocks capped(Blocks blocks);
 Piece pieceFrom(const QJsonObject &article);
 QList<Row> nightstandRows(const QJsonObject &reply);
 QString articlePath(const QString &id);
+// What a piece added to what you keep, as the window shows it and where each
+// opens on noeis.io.
+QVariantList connections(const QJsonArray &added);
+QString connectionPath(const QJsonObject &connection);
 // The Library source a file became: the new one, or the one Noeis already held.
 QString importedArticle(const QJsonObject &reply);
 

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Susunod at nakaraang talata",
   "Next and previous piece": "Susunod at nakaraang babasahin",
   "NIGHTSTAND": "NIGHTSTAND",
-  "nightstand opens EPUB, PDF and Markdown files.": "Binubuksan ng nightstand ang mga EPUB, PDF at Markdown file.",
   "Noeis could not be reached. Check your connection and try again.": "Hindi maabot ang Noeis. Tingnan ang iyong koneksyon at subukang muli.",
   "Noeis did not take this file in. What you keep from it stays here.": "Hindi tinanggap ng Noeis ang file na ito. Ang itatago mo mula rito ay mananatili rito.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Hindi na kilala ng Noeis ang desktop na ito. Kumonekta mula sa marka ng Noeis sa bar.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n naghihintay ma-sync",
     "other": "%n naghihintay ma-sync"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Binubuksan ng Noeis ang mga EPUB, PDF at Markdown file.",
+  "WHAT IT ADDED": "ANG IDINAGDAG NITO",
+  "Echoes": "Umaalingawngaw sa",
+  "Argues with": "Tumututol sa",
+  "Answers": "Sumasagot sa",
+  "Belongs on": "Kabilang sa",
+  "Here: “%1”": "Dito: “%1”",
+  "Ink or strike what it added": "Tintahan o ekisan ang idinagdag nito",
+  "Larger and smaller type": "Mas malaki at mas maliit na titik",
+  "Narrower and wider page": "Mas makitid at mas malapad na pahina",
+  "Book or desktop typeface": "Titik ng aklat o ng desktop"
 }

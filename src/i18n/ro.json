@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Paragraful următor și cel anterior",
   "Next and previous piece": "Textul următor și cel anterior",
   "NIGHTSTAND": "NOPTIERĂ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand deschide fișiere EPUB, PDF și Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis nu a putut fi accesat. Verifică conexiunea și încearcă din nou.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis nu a primit acest fișier. Ce păstrezi din el rămâne aici.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis nu mai recunoaște acest desktop. Conectează-te din semnul Noeis din bară.",
@@ -37,5 +36,16 @@
     "one": "Așteaptă sincronizarea: %n",
     "few": "Așteaptă sincronizarea: %n",
     "other": "Așteaptă sincronizarea: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis deschide fișiere EPUB, PDF și Markdown.",
+  "WHAT IT ADDED": "CE A ADĂUGAT",
+  "Echoes": "Face ecou la",
+  "Argues with": "Contrazice",
+  "Answers": "Răspunde la",
+  "Belongs on": "Își are locul în",
+  "Here: “%1”": "Aici: „%1”",
+  "Ink or strike what it added": "Fixează cu cerneală sau taie ce a adăugat",
+  "Larger and smaller type": "Litere mai mari și mai mici",
+  "Narrower and wider page": "Pagină mai îngustă și mai lată",
+  "Book or desktop typeface": "Literă de carte sau a desktopului"
 }

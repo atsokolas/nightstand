@@ -12,7 +12,6 @@
   "Next and previous paragraph": "הפסקה הבאה והקודמת",
   "Next and previous piece": "הטקסט הבא והקודם",
   "NIGHTSTAND": "שידת לילה",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand פותח קובצי EPUB,‏ PDF ו-Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "לא ניתן להגיע ל-Noeis. בדקו את החיבור ונסו שוב.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis לא קיבל את הקובץ הזה. מה שתשמרו ממנו יישאר כאן.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis כבר לא מכיר את שולחן העבודה הזה. התחברו מסמל Noeis שבסרגל.",
@@ -37,5 +36,16 @@
     "one": "פריט אחד ממתין לסנכרון",
     "two": "שני פריטים ממתינים לסנכרון",
     "other": "%n פריטים ממתינים לסנכרון"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis פותח קובצי EPUB,‏ PDF ו-Markdown.",
+  "WHAT IT ADDED": "מה זה הוסיף",
+  "Echoes": "מהדהד",
+  "Argues with": "חולק על",
+  "Answers": "עונה על",
+  "Belongs on": "שייך אל",
+  "Here: “%1”": "כאן: ”%1“",
+  "Ink or strike what it added": "לאשר בדיו או למחוק את מה שנוסף",
+  "Larger and smaller type": "אותיות גדולות וקטנות יותר",
+  "Narrower and wider page": "עמוד צר ורחב יותר",
+  "Book or desktop typeface": "גופן ספר או גופן שולחן העבודה"
 }

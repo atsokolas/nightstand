@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Párrafo siguiente y anterior",
   "Next and previous piece": "Texto siguiente y anterior",
   "NIGHTSTAND": "BURÓ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand abre archivos EPUB, PDF y Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "No se pudo conectar con Noeis. Revisa tu conexión e inténtalo de nuevo.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis no recibió este archivo. Lo que guardes de él se queda aquí.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis ya no reconoce este escritorio. Conéctate desde la marca de Noeis en la barra.",
@@ -37,5 +36,16 @@
     "one": "%n por sincronizar",
     "many": "%n por sincronizar",
     "other": "%n por sincronizar"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis abre archivos EPUB, PDF y Markdown.",
+  "WHAT IT ADDED": "LO QUE APORTÓ",
+  "Echoes": "Hace eco de",
+  "Argues with": "Discute con",
+  "Answers": "Responde a",
+  "Belongs on": "Pertenece a",
+  "Here: “%1”": "Aquí: “%1”",
+  "Ink or strike what it added": "Pasar a tinta o tachar lo que aportó",
+  "Larger and smaller type": "Letra más grande y más pequeña",
+  "Narrower and wider page": "Página más angosta y más ancha",
+  "Book or desktop typeface": "Letra de libro o del escritorio"
 }

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Nächster und vorheriger Absatz",
   "Next and previous piece": "Nächster und vorheriger Text",
   "NIGHTSTAND": "NACHTTISCH",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand öffnet EPUB-, PDF- und Markdown-Dateien.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis war nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis hat diese Datei nicht aufgenommen. Was du daraus behältst, bleibt hier.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis kennt diesen Desktop nicht mehr. Verbinde dich über das Noeis-Zeichen in der Leiste.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n wartet auf Abgleich",
     "other": "%n warten auf Abgleich"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis öffnet EPUB-, PDF- und Markdown-Dateien.",
+  "WHAT IT ADDED": "WAS ES HINZUFÜGT",
+  "Echoes": "Klingt an",
+  "Argues with": "Widerspricht",
+  "Answers": "Beantwortet",
+  "Belongs on": "Gehört zu",
+  "Here: “%1”": "Hier: „%1“",
+  "Ink or strike what it added": "Das Hinzugefügte mit Tinte festhalten oder streichen",
+  "Larger and smaller type": "Größere und kleinere Schrift",
+  "Narrower and wider page": "Schmalere und breitere Seite",
+  "Book or desktop typeface": "Buchschrift oder Schrift des Desktops"
 }

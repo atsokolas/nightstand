@@ -12,7 +12,6 @@
   "Next and previous paragraph": "下一段和上一段",
   "Next and previous piece": "下一篇和上一篇",
   "NIGHTSTAND": "床头柜",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand 可打开 EPUB、PDF 和 Markdown 文件。",
   "Noeis could not be reached. Check your connection and try again.": "无法连接 Noeis。请检查网络后重试。",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis 没有收下这个文件。你从中保留的内容会留在这里。",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis 已不再认识这台电脑。请通过栏上的 Noeis 标志连接。",
@@ -35,5 +34,16 @@
   "Books and documents": "书籍和文档",
   "%n waiting to sync": {
     "other": "%n 项等待同步"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis 可打开 EPUB、PDF 和 Markdown 文件。",
+  "WHAT IT ADDED": "它带来了什么",
+  "Echoes": "呼应",
+  "Argues with": "反驳",
+  "Answers": "回答",
+  "Belongs on": "属于",
+  "Here: “%1”": "这里：“%1”",
+  "Ink or strike what it added": "落墨确认或划去它带来的内容",
+  "Larger and smaller type": "放大和缩小文字",
+  "Narrower and wider page": "收窄和加宽页面",
+  "Book or desktop typeface": "书籍字体或桌面字体"
 }

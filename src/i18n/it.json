@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Paragrafo successivo e precedente",
   "Next and previous piece": "Testo successivo e precedente",
   "NIGHTSTAND": "COMODINO",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand apre file EPUB, PDF e Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Impossibile raggiungere Noeis. Controlla la connessione e riprova.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis non ha accolto questo file. Ciò che ne tieni resta qui.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis non riconosce più questo desktop. Collegati dal simbolo di Noeis nella barra.",
@@ -37,5 +36,16 @@
     "one": "%n in attesa di sincronizzazione",
     "many": "%n in attesa di sincronizzazione",
     "other": "%n in attesa di sincronizzazione"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis apre file EPUB, PDF e Markdown.",
+  "WHAT IT ADDED": "COSA HA AGGIUNTO",
+  "Echoes": "Fa eco a",
+  "Argues with": "Contraddice",
+  "Answers": "Risponde a",
+  "Belongs on": "Va in",
+  "Here: “%1”": "Qui: “%1”",
+  "Ink or strike what it added": "Passa a inchiostro o cancella ciò che ha aggiunto",
+  "Larger and smaller type": "Caratteri più grandi e più piccoli",
+  "Narrower and wider page": "Pagina più stretta e più larga",
+  "Book or desktop typeface": "Carattere da libro o del desktop"
 }

@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Следващ и предишен абзац",
   "Next and previous piece": "Следващ и предишен текст",
   "NIGHTSTAND": "НОЩНО ШКАФЧЕ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand отваря файлове EPUB, PDF и Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis не може да бъде достигнат. Проверете връзката си и опитайте отново.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis не прие този файл. Каквото запазите от него, остава тук.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis вече не познава този работен плот. Свържете се от знака на Noeis в лентата.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n чака синхронизиране",
     "other": "%n чакат синхронизиране"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis отваря файлове EPUB, PDF и Markdown.",
+  "WHAT IT ADDED": "КАКВО ДОБАВИ",
+  "Echoes": "Отеква",
+  "Argues with": "Спори с",
+  "Answers": "Отговаря на",
+  "Belongs on": "Мястото му е в",
+  "Here: “%1”": "Тук: „%1“",
+  "Ink or strike what it added": "Запишете с мастило или зачеркнете добавеното",
+  "Larger and smaller type": "По-едър и по-дребен шрифт",
+  "Narrower and wider page": "По-тясна и по-широка страница",
+  "Book or desktop typeface": "Книжен шрифт или шрифтът на работния плот"
 }

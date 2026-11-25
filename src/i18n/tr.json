@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Sonraki ve önceki paragraf",
   "Next and previous piece": "Sonraki ve önceki yazı",
   "NIGHTSTAND": "KOMODİN",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand EPUB, PDF ve Markdown dosyalarını açar.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis'e ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis bu dosyayı almadı. Ondan sakladıklarınız burada kalır.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis bu masaüstünü artık tanımıyor. Çubuktaki Noeis işaretinden bağlanın.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n eşitleme bekliyor",
     "other": "%n eşitleme bekliyor"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis EPUB, PDF ve Markdown dosyalarını açar.",
+  "WHAT IT ADDED": "NE KATTI",
+  "Echoes": "Yankılıyor",
+  "Argues with": "Karşı çıkıyor",
+  "Answers": "Yanıtlıyor",
+  "Belongs on": "Yeri",
+  "Here: “%1”": "Burada: “%1”",
+  "Ink or strike what it added": "Kattığını mürekkeple onayla ya da çiz",
+  "Larger and smaller type": "Daha büyük ve daha küçük yazı",
+  "Narrower and wider page": "Daha dar ve daha geniş sayfa",
+  "Book or desktop typeface": "Kitap ya da masaüstü yazı tipi"
 }

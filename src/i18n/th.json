@@ -12,7 +12,6 @@
   "Next and previous paragraph": "ย่อหน้าถัดไปและก่อนหน้า",
   "Next and previous piece": "บทความถัดไปและก่อนหน้า",
   "NIGHTSTAND": "โต๊ะข้างเตียง",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand เปิดไฟล์ EPUB, PDF และ Markdown",
   "Noeis could not be reached. Check your connection and try again.": "เชื่อมต่อ Noeis ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis ไม่ได้รับไฟล์นี้ สิ่งที่คุณเก็บจากไฟล์นี้จะอยู่ที่นี่",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis ไม่รู้จักเดสก์ท็อปนี้แล้ว เชื่อมต่อจากเครื่องหมาย Noeis บนแถบ",
@@ -35,5 +34,16 @@
   "Books and documents": "หนังสือและเอกสาร",
   "%n waiting to sync": {
     "other": "รอซิงก์ %n รายการ"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis เปิดไฟล์ EPUB, PDF และ Markdown",
+  "WHAT IT ADDED": "สิ่งที่เพิ่มเข้ามา",
+  "Echoes": "สะท้อน",
+  "Argues with": "โต้แย้ง",
+  "Answers": "ตอบ",
+  "Belongs on": "อยู่ใน",
+  "Here: “%1”": "ที่นี่: “%1”",
+  "Ink or strike what it added": "ลงหมึกหรือขีดฆ่าสิ่งที่เพิ่มเข้ามา",
+  "Larger and smaller type": "ตัวอักษรใหญ่ขึ้นและเล็กลง",
+  "Narrower and wider page": "หน้าแคบลงและกว้างขึ้น",
+  "Book or desktop typeface": "แบบอักษรหนังสือหรือเดสก์ท็อป"
 }

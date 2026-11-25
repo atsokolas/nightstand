@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Neste og forrige avsnitt",
   "Next and previous piece": "Neste og forrige tekst",
   "NIGHTSTAND": "NATTBORD",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand åpner EPUB-, PDF- og Markdown-filer.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis kunne ikke nås. Sjekk tilkoblingen og prøv igjen.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis tok ikke imot denne filen. Det du beholder fra den, blir her.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis kjenner ikke lenger dette skrivebordet. Koble til fra Noeis-merket i linjen.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n venter på synkronisering",
     "other": "%n venter på synkronisering"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis åpner EPUB-, PDF- og Markdown-filer.",
+  "WHAT IT ADDED": "HVA DET LA TIL",
+  "Echoes": "Gir gjenklang av",
+  "Argues with": "Argumenterer mot",
+  "Answers": "Svarer på",
+  "Belongs on": "Hører til på",
+  "Here: “%1”": "Her: «%1»",
+  "Ink or strike what it added": "Skriv med blekk eller stryk det som ble lagt til",
+  "Larger and smaller type": "Større og mindre skrift",
+  "Narrower and wider page": "Smalere og bredere side",
+  "Book or desktop typeface": "Bokskrift eller skrivebordets skrift"
 }

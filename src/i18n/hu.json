@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Következő és előző bekezdés",
   "Next and previous piece": "Következő és előző írás",
   "NIGHTSTAND": "ÉJJELISZEKRÉNY",
-  "nightstand opens EPUB, PDF and Markdown files.": "A nightstand EPUB-, PDF- és Markdown-fájlokat nyit meg.",
   "Noeis could not be reached. Check your connection and try again.": "A Noeis nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra.",
   "Noeis did not take this file in. What you keep from it stays here.": "A Noeis nem fogadta el ezt a fájlt. Amit megtartasz belőle, itt marad.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "A Noeis már nem ismeri ezt az asztalt. Csatlakozz a sáv Noeis-jeléből.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n szinkronizálásra vár",
     "other": "%n szinkronizálásra vár"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "A Noeis EPUB-, PDF- és Markdown-fájlokat nyit meg.",
+  "WHAT IT ADDED": "AMIT HOZZÁTETT",
+  "Echoes": "Visszhangozza",
+  "Argues with": "Vitatkozik vele",
+  "Answers": "Választ ad erre",
+  "Belongs on": "Ide tartozik",
+  "Here: “%1”": "Itt: „%1”",
+  "Ink or strike what it added": "Tintával rögzíted vagy kihúzod, amit hozzátett",
+  "Larger and smaller type": "Nagyobb és kisebb betű",
+  "Narrower and wider page": "Keskenyebb és szélesebb oldal",
+  "Book or desktop typeface": "Könyvbetű vagy az asztal betűje"
 }

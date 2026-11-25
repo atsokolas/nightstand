@@ -16,7 +16,7 @@ namespace Document {
 
 static QString tr(const char *text) { return QCoreApplication::translate("Document", text); }
 
-// The kinds nightstand opens, by extension, and how each is read.
+// The kinds Noeis opens, by extension, and how each is read.
 static QString kindOf(const QString &path) {
     const QString suffix = QFileInfo(path).suffix().toLower();
     if (suffix == "epub") return "epub";
@@ -161,7 +161,7 @@ Read read(const QString &path) {
     if (kind == "epub") return readEpub(path);
     if (kind == "pdf") return readPdf(path);
     if (kind == "text") return readText(path);
-    return failed(tr("nightstand opens EPUB, PDF and Markdown files."));
+    return failed(tr("Noeis opens EPUB, PDF and Markdown files."));
 }
 
 }

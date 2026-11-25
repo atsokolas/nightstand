@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Nākamā un iepriekšējā rindkopa",
   "Next and previous piece": "Nākamais un iepriekšējais teksts",
   "NIGHTSTAND": "NAKTSGALDIŅŠ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand atver EPUB, PDF un Markdown failus.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis nav sasniedzams. Pārbaudi savienojumu un mēģini vēlreiz.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis nepieņēma šo failu. Tas, ko no tā saglabāsi, paliks šeit.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis vairs nepazīst šo darbvirsmu. Pievienojies ar Noeis zīmi joslā.",
@@ -37,5 +36,16 @@
     "zero": "Gaida sinhronizāciju: %n",
     "one": "Gaida sinhronizāciju: %n",
     "other": "Gaida sinhronizāciju: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis atver EPUB, PDF un Markdown failus.",
+  "WHAT IT ADDED": "KO TAS PIEVIENOJA",
+  "Echoes": "Sasaucas ar",
+  "Argues with": "Iebilst pret",
+  "Answers": "Atbild uz",
+  "Belongs on": "Pieder pie",
+  "Here: “%1”": "Šeit: “%1”",
+  "Ink or strike what it added": "Apstiprināt ar tinti vai izsvītrot pievienoto",
+  "Larger and smaller type": "Lielāki un mazāki burti",
+  "Narrower and wider page": "Šaurāka un platāka lapa",
+  "Book or desktop typeface": "Grāmatas vai darbvirsmas fonts"
 }

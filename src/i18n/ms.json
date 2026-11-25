@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Perenggan seterusnya dan sebelumnya",
   "Next and previous piece": "Bacaan seterusnya dan sebelumnya",
   "NIGHTSTAND": "MEJA SISI KATIL",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand membuka fail EPUB, PDF dan Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis tidak dapat dicapai. Semak sambungan anda dan cuba lagi.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis tidak menerima fail ini. Apa yang anda simpan daripadanya kekal di sini.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis tidak lagi mengenali desktop ini. Sambung dari tanda Noeis di bar.",
@@ -35,5 +34,16 @@
   "Books and documents": "Buku dan dokumen",
   "%n waiting to sync": {
     "other": "%n menunggu penyegerakan"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis membuka fail EPUB, PDF dan Markdown.",
+  "WHAT IT ADDED": "APA YANG DITAMBAH",
+  "Echoes": "Menggemakan",
+  "Argues with": "Menyanggah",
+  "Answers": "Menjawab",
+  "Belongs on": "Tempatnya di",
+  "Here: “%1”": "Di sini: “%1”",
+  "Ink or strike what it added": "Dakwatkan atau potong apa yang ditambah",
+  "Larger and smaller type": "Huruf lebih besar dan lebih kecil",
+  "Narrower and wider page": "Halaman lebih sempit dan lebih lebar",
+  "Book or desktop typeface": "Huruf buku atau huruf desktop"
 }

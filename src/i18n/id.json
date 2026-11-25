@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Paragraf berikutnya dan sebelumnya",
   "Next and previous piece": "Bacaan berikutnya dan sebelumnya",
   "NIGHTSTAND": "NAKAS",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand membuka berkas EPUB, PDF, dan Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis tidak dapat dijangkau. Periksa koneksi Anda lalu coba lagi.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis tidak menerima berkas ini. Yang Anda simpan darinya tetap di sini.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis tidak lagi mengenali desktop ini. Hubungkan dari tanda Noeis di bilah.",
@@ -35,5 +34,16 @@
   "Books and documents": "Buku dan dokumen",
   "%n waiting to sync": {
     "other": "%n menunggu disinkronkan"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis membuka berkas EPUB, PDF, dan Markdown.",
+  "WHAT IT ADDED": "YANG DITAMBAHKAN",
+  "Echoes": "Menggemakan",
+  "Argues with": "Membantah",
+  "Answers": "Menjawab",
+  "Belongs on": "Termasuk dalam",
+  "Here: “%1”": "Di sini: “%1”",
+  "Ink or strike what it added": "Tintai atau coret yang ditambahkan",
+  "Larger and smaller type": "Huruf lebih besar dan lebih kecil",
+  "Narrower and wider page": "Halaman lebih sempit dan lebih lebar",
+  "Book or desktop typeface": "Huruf buku atau huruf desktop"
 }

@@ -23,12 +23,12 @@ QString Instance::defaultName() {
                              : runtime + "/nightstand.sock";
 }
 
-bool Instance::handOff(const QStringList &files, const QString &name) {
+bool Instance::handOff(const QStringList &asked, const QString &name) {
     QLocalSocket socket;
     socket.connectToServer(name);
     if (!socket.waitForConnected(500))
         return false;
-    socket.write((files.join('\n') + '\n').toUtf8());
+    socket.write((asked.join('\n') + '\n').toUtf8());
     socket.waitForBytesWritten(1000);
     socket.disconnectFromServer();
     return true;

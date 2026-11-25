@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Paragraphe suivant et précédent",
   "Next and previous piece": "Texte suivant et précédent",
   "NIGHTSTAND": "TABLE DE CHEVET",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand ouvre les fichiers EPUB, PDF et Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis est injoignable. Vérifiez votre connexion et réessayez.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis n’a pas pris ce fichier. Ce que vous en gardez reste ici.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis ne connaît plus ce bureau. Connectez-vous depuis la marque Noeis de la barre.",
@@ -37,5 +36,16 @@
     "one": "%n en attente d’envoi",
     "many": "%n en attente d’envoi",
     "other": "%n en attente d’envoi"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis ouvre les fichiers EPUB, PDF et Markdown.",
+  "WHAT IT ADDED": "CE QUE ÇA AJOUTE",
+  "Echoes": "Fait écho à",
+  "Argues with": "Contredit",
+  "Answers": "Répond à",
+  "Belongs on": "A sa place dans",
+  "Here: “%1”": "Ici : « %1 »",
+  "Ink or strike what it added": "Passer à l'encre ou rayer ce que ça ajoute",
+  "Larger and smaller type": "Caractères plus grands et plus petits",
+  "Narrower and wider page": "Page plus étroite et plus large",
+  "Book or desktop typeface": "Caractères de livre ou du bureau"
 }

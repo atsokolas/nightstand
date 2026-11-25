@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Seuraava ja edellinen kappale",
   "Next and previous piece": "Seuraava ja edellinen teksti",
   "NIGHTSTAND": "YÖPÖYTÄ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand avaa EPUB-, PDF- ja Markdown-tiedostoja.",
   "Noeis could not be reached. Check your connection and try again.": "Noeisiin ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis ei ottanut tiedostoa vastaan. Mitä siitä säilytät, jää tänne.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis ei enää tunnista tätä työpöytää. Yhdistä palkin Noeis-merkistä.",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n odottaa synkronointia",
     "other": "%n odottaa synkronointia"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis avaa EPUB-, PDF- ja Markdown-tiedostoja.",
+  "WHAT IT ADDED": "MITÄ SE LISÄSI",
+  "Echoes": "Kaikuu",
+  "Argues with": "Väittää vastaan",
+  "Answers": "Vastaa",
+  "Belongs on": "Kuuluu sivulle",
+  "Here: “%1”": "Tässä: ”%1”",
+  "Ink or strike what it added": "Vahvista musteella tai yliviivaa lisätty",
+  "Larger and smaller type": "Suurempi ja pienempi kirjasin",
+  "Narrower and wider page": "Kapeampi ja leveämpi sivu",
+  "Book or desktop typeface": "Kirjan tai työpöydän kirjasin"
 }

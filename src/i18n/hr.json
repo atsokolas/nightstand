@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Sljedeći i prethodni odlomak",
   "Next and previous piece": "Sljedeći i prethodni tekst",
   "NIGHTSTAND": "NOĆNI ORMARIĆ",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand otvara datoteke EPUB, PDF i Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis nije dostupan. Provjerite vezu i pokušajte ponovno.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis nije primio ovu datoteku. Ono što iz nje zadržite ostaje ovdje.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis više ne prepoznaje ovu radnu površinu. Povežite se preko oznake Noeis na traci.",
@@ -37,5 +36,16 @@
     "one": "Čeka sinkronizaciju: %n",
     "few": "Čeka sinkronizaciju: %n",
     "other": "Čeka sinkronizaciju: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis otvara datoteke EPUB, PDF i Markdown.",
+  "WHAT IT ADDED": "ŠTO JE DODALO",
+  "Echoes": "Odjekuje",
+  "Argues with": "Osporava",
+  "Answers": "Odgovara na",
+  "Belongs on": "Pripada",
+  "Here: “%1”": "Ovdje: „%1“",
+  "Ink or strike what it added": "Potvrdi tintom ili prekriži dodano",
+  "Larger and smaller type": "Veća i manja slova",
+  "Narrower and wider page": "Uža i šira stranica",
+  "Book or desktop typeface": "Slova knjige ili radne površine"
 }

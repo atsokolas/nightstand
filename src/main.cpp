@@ -1,5 +1,5 @@
-// nightstand — read what waits on your Noeis nightstand, a paragraph at a
-// time, and keep the passages worth keeping.
+// Noeis on the desktop: read what waits on your nightstand, a paragraph at a
+// time, keep the passages worth keeping, and see what each piece added.
 
 #include <QGuiApplication>
 #include <QIcon>
@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("nightstand");
-    app.setApplicationVersion("0.3.0");
+    app.setApplicationVersion("0.4.0");
     app.setDesktopFileName("nightstand");
     app.setWindowIcon(QIcon::fromTheme("nightstand"));
 
@@ -44,15 +44,20 @@ int main(int argc, char *argv[]) {
         return Cli::run(arguments, noeis, library, out, err);
     }
 
-    // `nightstand open [file]`, or the launcher's `nightstand %f`. A window
-    // already up takes the files, and this one leaves.
+    // `nightstand open [file]`, the launcher's `nightstand %f`, or
+    // `nightstand read <piece> [passage]`. A window already up takes them, and
+    // this one leaves.
     arguments.removeFirst();
-    if (arguments.value(0) == "open")
+    const QString command = arguments.value(0);
+    if (command == "open" || command == "read")
         arguments.removeFirst();
-    QStringList files;
-    for (const auto &file : arguments)
-        files.append(QFileInfo(file).absoluteFilePath());
-    if (Instance::handOff(files))
+    QStringList asked;
+    if (command == "read")
+        asked.append(Instance::Piece + arguments.join('/'));
+    else
+        for (const auto &file : arguments)
+            asked.append(QFileInfo(file).absoluteFilePath());
+    if (Instance::handOff(asked))
         return 0;
     Instance instance;
     instance.listen();
@@ -73,16 +78,19 @@ int main(int argc, char *argv[]) {
     if (!window)
         return 1;
 
-    auto open = [&](const QStringList &files) {
-        for (const auto &file : files)
-            reader.openFile(file);
+    auto open = [&](const QStringList &asked) {
+        for (const auto &one : asked)
+            if (one.startsWith(Instance::Piece))
+                reader.openPiece(one.mid(Instance::Piece.size()).section('/', 0, 0), one.section('/', 1));
+            else
+                reader.openFile(one);
     };
-    QObject::connect(&instance, &Instance::asked, &reader, [&](const QStringList &files) {
-        open(files);
+    QObject::connect(&instance, &Instance::asked, &reader, [&](const QStringList &asked) {
+        open(asked);
         window->raise();
         window->requestActivate();
     });
     reader.start();
-    open(files);
+    open(asked);
     return app.exec();
 }

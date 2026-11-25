@@ -12,7 +12,6 @@
   "Next and previous paragraph": "다음·이전 문단",
   "Next and previous piece": "다음·이전 글",
   "NIGHTSTAND": "나이트스탠드",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand는 EPUB, PDF, Markdown 파일을 엽니다.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis가 이 파일을 받지 않았습니다. 여기서 남긴 것은 이 데스크톱에 남습니다.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis가 더 이상 이 데스크톱을 알지 못합니다. 바의 Noeis 표시에서 연결하세요.",
@@ -35,5 +34,16 @@
   "Books and documents": "책과 문서",
   "%n waiting to sync": {
     "other": "동기화 대기 %n개"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis는 EPUB, PDF, Markdown 파일을 엽니다.",
+  "WHAT IT ADDED": "더해진 것",
+  "Echoes": "메아리",
+  "Argues with": "반박",
+  "Answers": "답",
+  "Belongs on": "자리할 곳",
+  "Here: “%1”": "여기서는: “%1”",
+  "Ink or strike what it added": "더해진 것을 잉크로 확정하거나 지우기",
+  "Larger and smaller type": "글자 크게, 작게",
+  "Narrower and wider page": "페이지 좁게, 넓게",
+  "Book or desktop typeface": "책 글꼴 또는 데스크톱 글꼴"
 }

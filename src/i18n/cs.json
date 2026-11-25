@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Další a předchozí odstavec",
   "Next and previous piece": "Další a předchozí text",
   "NIGHTSTAND": "NOČNÍ STOLEK",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand otevírá soubory EPUB, PDF a Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Noeis není dostupný. Zkontrolujte připojení a zkuste to znovu.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis tento soubor nepřijal. Co si z něj uložíte, zůstane tady.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis už tuto plochu nezná. Připojte se přes značku Noeis na liště.",
@@ -37,5 +36,16 @@
     "one": "Čeká na synchronizaci: %n",
     "few": "Čeká na synchronizaci: %n",
     "other": "Čeká na synchronizaci: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis otevírá soubory EPUB, PDF a Markdown.",
+  "WHAT IT ADDED": "CO PŘIDALO",
+  "Echoes": "Ozývá se",
+  "Argues with": "Polemizuje s",
+  "Answers": "Odpovídá na",
+  "Belongs on": "Patří k",
+  "Here: “%1”": "Zde: „%1“",
+  "Ink or strike what it added": "Potvrdit inkoustem nebo škrtnout, co přidalo",
+  "Larger and smaller type": "Větší a menší písmo",
+  "Narrower and wider page": "Užší a širší stránka",
+  "Book or desktop typeface": "Knižní písmo nebo písmo plochy"
 }

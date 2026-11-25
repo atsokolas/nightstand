@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Kita ir ankstesnė pastraipa",
   "Next and previous piece": "Kitas ir ankstesnis tekstas",
   "NIGHTSTAND": "NAKTINIS STALELIS",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand atveria EPUB, PDF ir Markdown failus.",
   "Noeis could not be reached. Check your connection and try again.": "Nepavyko pasiekti Noeis. Patikrinkite ryšį ir bandykite dar kartą.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis nepriėmė šio failo. Tai, ką iš jo išsaugosite, liks čia.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis nebeatpažįsta šio darbalaukio. Prisijunkite per Noeis ženklą juostoje.",
@@ -37,5 +36,16 @@
     "one": "Laukia sinchronizavimo: %n",
     "few": "Laukia sinchronizavimo: %n",
     "other": "Laukia sinchronizavimo: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis atveria EPUB, PDF ir Markdown failus.",
+  "WHAT IT ADDED": "KĄ TAI PRIDĖJO",
+  "Echoes": "Atkartoja",
+  "Argues with": "Ginčija",
+  "Answers": "Atsako į",
+  "Belongs on": "Priklauso",
+  "Here: “%1”": "Čia: „%1“",
+  "Ink or strike what it added": "Patvirtinti rašalu arba išbraukti, kas pridėta",
+  "Larger and smaller type": "Didesnės ir mažesnės raidės",
+  "Narrower and wider page": "Siauresnis ir platesnis puslapis",
+  "Book or desktop typeface": "Knygos arba darbalaukio šriftas"
 }

@@ -2,9 +2,11 @@ import QtQuick
 import QtQml.Models
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtCore
 
 // The reading window: your nightstand on the left, the piece on the right, in
-// the theme's page and ink. The keyboard does the reading.
+// the theme's page and ink, and what it added after the last paragraph. The
+// keyboard does the reading.
 ApplicationWindow {
     id: win
     width: 1120
@@ -12,7 +14,7 @@ ApplicationWindow {
     minimumWidth: 420
     minimumHeight: 320
     visible: true
-    title: reader.title ? reader.title + " — nightstand" : "nightstand"
+    title: reader.title ? reader.title + " — Noeis" : "Noeis"
     color: theme.background
 
     Material.theme: Material.Dark
@@ -31,13 +33,30 @@ ApplicationWindow {
         ["n  p", qsTr("Next and previous piece")],
         ["h", qsTr("Keep this paragraph")],
         ["a", qsTr("Keep it with a note")],
+        ["i  x", qsTr("Ink or strike what it added")],
         ["o", qsTr("Open it on noeis.io")],
+        ["+  −", qsTr("Larger and smaller type")],
+        ["[  ]", qsTr("Narrower and wider page")],
+        ["f", qsTr("Book or desktop typeface")],
         ["Ctrl+O", qsTr("Open a book or document")],
         // noeis.io's rooms, by their names there.
         ["1–5", "Library, Think, Wiki, Judgment, Editions"],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]
+
+    // How the page is set: a book's face or the desktop's own, its size, and how
+    // many ems wide a line runs.
+    Settings {
+        id: page
+        location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/nightstand/page.ini"
+        property bool book: true
+        property int size: 19
+        property int ems: 34
+    }
+    readonly property string face: page.book ? "Noto Serif" : Qt.application.font.family
+    function sized(by) { page.size = Math.max(14, Math.min(32, page.size + by)) }
+    function widened(by) { page.ems = Math.max(22, Math.min(50, page.ems + by)) }
 
     onClosing: reader.stopHere()
 
@@ -51,8 +70,15 @@ ApplicationWindow {
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: !win.noting && reader.blocks.length > 0; onActivated: { win.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "A"; enabled: !win.noting && reader.cursor < reader.blocks.length; onActivated: { win.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "O"; onActivated: reader.visit(0) }
+    ReadingKey { sequence: "I"; onActivated: reader.ink() }
+    ReadingKey { sequence: "X"; onActivated: reader.strike() }
+    ReadingKey { sequences: ["+", "="]; onActivated: win.sized(1) }
+    ReadingKey { sequence: "-"; onActivated: win.sized(-1) }
+    ReadingKey { sequence: "["; onActivated: win.widened(-2) }
+    ReadingKey { sequence: "]"; onActivated: win.widened(2) }
+    ReadingKey { sequence: "F"; onActivated: page.book = !page.book }
     ReadingKey { sequence: "Ctrl+O"; onActivated: reader.choose() }
     Instantiator {
         model: 5
@@ -68,9 +94,10 @@ ApplicationWindow {
 
     // The paragraph you are on sits a third of the way down the page.
     function reveal() {
-        const block = blocks.itemAt(reader.cursor)
-        if (!block) return flick.contentY = 0
-        const top = block.y + article.y - flick.height / 3
+        const end = reader.cursor - reader.blocks.length
+        const on = end < 0 ? blocks.itemAt(reader.cursor) : added.itemAt(end)
+        if (!on) return flick.contentY = 0
+        const top = on.mapToItem(flick.contentItem, 0, 0).y - flick.height / 3
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, top))
     }
 
@@ -178,10 +205,10 @@ ApplicationWindow {
             Column {
                 id: article
                 // A line a reader's eye can follow, centred in what is left.
-                width: Math.min(flick.width - win.gutter * 2, 680)
+                width: Math.min(flick.width - win.gutter * 4, page.size * page.ems)
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: win.gutter
-                spacing: 14
+                spacing: Math.round(page.size * 0.8)
 
                 Label {
                     width: parent.width
@@ -198,7 +225,8 @@ ApplicationWindow {
                     text: reader.title
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    font.pixelSize: 28
+                    font.family: win.face
+                    font.pixelSize: Math.round(page.size * 1.6)
                     font.weight: Font.DemiBold
                 }
 
@@ -238,7 +266,7 @@ ApplicationWindow {
                         Rectangle {
                             anchors.right: parent.left
                             anchors.rightMargin: 20
-                            y: 9
+                            y: Math.round(page.size * 0.6)
                             width: 6
                             height: 6
                             radius: 3
@@ -262,8 +290,9 @@ ApplicationWindow {
                             text: (block.modelData.kind === "item" ? "•  " : "") + block.modelData.text
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
-                            lineHeight: block.heading ? 1.1 : 1.45
-                            font.pixelSize: block.heading ? 22 : 18
+                            lineHeight: block.heading ? 1.1 : 1.2
+                            font.family: win.face
+                            font.pixelSize: block.heading ? Math.round(page.size * 1.2) : page.size
                             font.weight: block.heading ? Font.DemiBold : Font.Normal
                             font.italic: block.quote
                             topPadding: block.heading ? 10 : 0
@@ -277,6 +306,93 @@ ApplicationWindow {
                             textFormat: Text.PlainText
                             opacity: win.muted * 0.8
                             font.pixelSize: 11
+                        }
+                    }
+                }
+
+                // ---- What it added to what you keep: in pencil until you ink it,
+                //      gone once struck. Nothing connected is nothing shown.
+                Label {
+                    width: parent.width
+                    visible: reader.added.length > 0 && reader.blocks.length > 0
+                    text: qsTr("WHAT IT ADDED")
+                    opacity: win.muted
+                    font.pixelSize: 12
+                    font.letterSpacing: 1.2
+                    topPadding: win.gutter * 2
+                }
+
+                Repeater {
+                    id: added
+                    model: reader.blocks.length ? reader.added : []
+
+                    Item {
+                        id: connection
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: reader.cursor === reader.blocks.length + index
+                        width: article.width
+                        height: said.implicitHeight
+
+                        Rectangle {
+                            anchors.right: parent.left
+                            anchors.rightMargin: 12
+                            width: 2
+                            height: parent.height
+                            radius: 1
+                            color: theme.accent
+                            visible: connection.on
+                        }
+
+                        Column {
+                            id: said
+                            width: parent.width
+                            spacing: 4
+                            bottomPadding: 10
+
+                            Label {
+                                width: parent.width
+                                text: connection.modelData.lead
+                                color: theme.accent
+                                font.pixelSize: 13
+                            }
+                            Label {
+                                width: parent.width
+                                text: connection.modelData.text
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.12
+                                font.family: win.face
+                                opacity: connection.modelData.inked ? 1 : 0.8
+                                font.pixelSize: page.size - 2
+                                font.italic: !connection.modelData.inked
+                            }
+                            Label {
+                                width: parent.width
+                                visible: text !== ""
+                                text: connection.modelData.source
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                opacity: win.muted
+                                font.pixelSize: 13
+                            }
+                            Label {
+                                width: parent.width
+                                visible: connection.modelData.says !== ""
+                                text: qsTr("Here: “%1”").arg(connection.modelData.says)
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                lineHeight: 1.12
+                                font.family: win.face
+                                font.pixelSize: page.size - 2
+                            }
+                            Label {
+                                width: parent.width
+                                visible: connection.on && !connection.modelData.inked
+                                text: "i  x   " + qsTr("Ink or strike what it added")
+                                opacity: win.muted
+                                font.pixelSize: 12
+                            }
                         }
                     }
                 }

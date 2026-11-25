@@ -12,7 +12,6 @@
   "Next and previous paragraph": "Следующий и предыдущий абзац",
   "Next and previous piece": "Следующий и предыдущий текст",
   "NIGHTSTAND": "ТУМБОЧКА",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand открывает файлы EPUB, PDF и Markdown.",
   "Noeis could not be reached. Check your connection and try again.": "Не удалось связаться с Noeis. Проверьте подключение и попробуйте снова.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis не принял этот файл. То, что вы из него сохраните, останется здесь.",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis больше не узнаёт этот рабочий стол. Подключитесь через значок Noeis на панели.",
@@ -38,5 +37,16 @@
     "few": "Ждёт синхронизации: %n",
     "many": "Ждёт синхронизации: %n",
     "other": "Ждёт синхронизации: %n"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis открывает файлы EPUB, PDF и Markdown.",
+  "WHAT IT ADDED": "ЧТО ЭТО ДОБАВИЛО",
+  "Echoes": "Перекликается с",
+  "Argues with": "Спорит с",
+  "Answers": "Отвечает на",
+  "Belongs on": "Относится к",
+  "Here: “%1”": "Здесь: «%1»",
+  "Ink or strike what it added": "Закрепить чернилами или вычеркнуть добавленное",
+  "Larger and smaller type": "Крупнее и мельче шрифт",
+  "Narrower and wider page": "Уже и шире страница",
+  "Book or desktop typeface": "Книжный шрифт или шрифт рабочего стола"
 }

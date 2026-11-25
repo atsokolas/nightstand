@@ -12,7 +12,6 @@
   "Next and previous paragraph": "次・前の段落",
   "Next and previous piece": "次・前の文章",
   "NIGHTSTAND": "ナイトスタンド",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstandはEPUB、PDF、Markdownファイルを開きます。",
   "Noeis could not be reached. Check your connection and try again.": "Noeisに接続できませんでした。接続を確認して、もう一度お試しください。",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeisはこのファイルを受け取りませんでした。ここで残したものはこの端末に残ります。",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeisはこのデスクトップを認識しなくなりました。バーのNoeisマークから接続してください。",
@@ -35,5 +34,16 @@
   "Books and documents": "本と文書",
   "%n waiting to sync": {
     "other": "同期待ち %n 件"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "NoeisはEPUB、PDF、Markdownファイルを開きます。",
+  "WHAT IT ADDED": "加わったもの",
+  "Echoes": "響き合う",
+  "Argues with": "異を唱える",
+  "Answers": "答える",
+  "Belongs on": "属する先",
+  "Here: “%1”": "ここでは：「%1」",
+  "Ink or strike what it added": "加わったものをインクで確定、または消す",
+  "Larger and smaller type": "文字を大きく・小さく",
+  "Narrower and wider page": "ページを狭く・広く",
+  "Book or desktop typeface": "本の書体・デスクトップの書体"
 }

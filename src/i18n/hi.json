@@ -12,7 +12,6 @@
   "Next and previous paragraph": "अगला और पिछला अनुच्छेद",
   "Next and previous piece": "अगला और पिछला लेख",
   "NIGHTSTAND": "नाइटस्टैंड",
-  "nightstand opens EPUB, PDF and Markdown files.": "nightstand EPUB, PDF और Markdown फ़ाइलें खोलता है।",
   "Noeis could not be reached. Check your connection and try again.": "Noeis तक नहीं पहुँचा जा सका। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis ने यह फ़ाइल नहीं ली। इससे जो रखेंगे, वह यहीं रहेगा।",
   "Noeis no longer knows this desktop. Connect from the Noeis mark on the bar.": "Noeis अब इस डेस्कटॉप को नहीं पहचानता। बार में Noeis के निशान से जुड़ें।",
@@ -36,5 +35,16 @@
   "%n waiting to sync": {
     "one": "%n सिंक की प्रतीक्षा में",
     "other": "%n सिंक की प्रतीक्षा में"
-  }
+  },
+  "Noeis opens EPUB, PDF and Markdown files.": "Noeis EPUB, PDF और Markdown फ़ाइलें खोलता है।",
+  "WHAT IT ADDED": "इसने क्या जोड़ा",
+  "Echoes": "प्रतिध्वनि",
+  "Argues with": "असहमत है",
+  "Answers": "उत्तर देता है",
+  "Belongs on": "इसका स्थान",
+  "Here: “%1”": "यहाँ: “%1”",
+  "Ink or strike what it added": "जो जोड़ा उसे स्याही से पक्का करें या काटें",
+  "Larger and smaller type": "बड़े और छोटे अक्षर",
+  "Narrower and wider page": "सँकरा और चौड़ा पन्ना",
+  "Book or desktop typeface": "किताब या डेस्कटॉप का अक्षर"
 }

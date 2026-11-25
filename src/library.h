@@ -9,8 +9,8 @@
 
 // What this desktop holds of Noeis, in one SQLite file: the pieces it has read
 // (so they open offline), where you stopped in each, which local files are
-// which Library sources, and an outbox of what you kept and where you
-// stopped, sent in order whenever Noeis can be reached. Each write is one
+// which Library sources, and an outbox of what you kept, inked or struck and
+// where you stopped, sent in order whenever Noeis can be reached. Each write is one
 // transaction, so a crash leaves the file whole.
 class Library : public QObject {
     Q_OBJECT
@@ -32,6 +32,9 @@ public:
     void stop(const QString &key, const QString &article, const QJsonObject &place, int cursor);
     // A passage to keep; `article` may be empty while its file is uploading.
     void keep(const QString &key, const QString &article, const QJsonObject &passage);
+    // A connection the piece made, inked or struck.
+    void ink(const QString &article, const QJsonObject &connection);
+    void strike(const QString &article, const QJsonObject &connection);
 
     QString articleForFile(const QString &sha) const;
     void fileIsArticle(const QString &sha, const QString &article);
