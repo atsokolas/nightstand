@@ -27,6 +27,7 @@ ApplicationWindow {
     // names and addresses there.
     readonly property list<var> places: [
         { name: qsTr("Nightstand"), path: "" },
+        { name: "Home", path: "/" },
         { name: "Library", path: "/library" },
         { name: "Books", path: "/books" },
         { name: "Think", path: "/think" },
@@ -40,7 +41,7 @@ ApplicationWindow {
         { name: "Handed off", path: "/away" },
         { name: "Help", path: "/how-to-use" }
     ]
-    readonly property int rooms: 8
+    readonly property int rooms: 9
     property int place: 0
     readonly property bool reading: place === 0
 

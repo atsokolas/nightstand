@@ -14,7 +14,7 @@ Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
 sign out there and this follows.
 
-- **Every room.** Library, Books, Think, Wiki, Editions, Judgment, Museum and
+- **Every room.** Home, Library, Books, Think, Wiki, Editions, Judgment, Museum and
   Work open in this window, from the bar or by number. They are noeis.io itself:
   sign in once, the first time one is opened. That sign-in is this app's own;
   the nightstand goes on using the desktop's connection, and works without it.
@@ -55,7 +55,7 @@ sign out there and this follows.
 | `[` `]` | Narrower and wider page |
 | `f` | Book or desktop typeface |
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
-| `1`–`8` | Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
+| `1`–`9` | Home, Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
 | `Ctrl` + a number | The same from inside a room; `Ctrl+0` is the nightstand |
 | `q` | Quit |
 | `?` | These keys |
