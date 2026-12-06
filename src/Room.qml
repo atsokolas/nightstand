@@ -48,7 +48,7 @@ WebEngineView {
             .topbar .system-status, .topbar .think-focus-mode { pointer-events: auto }
             .topbar .system-status__trigger { width: auto !important; max-width: none !important; padding-inline: 8px !important }
             html { scrollbar-width: thin; scrollbar-color: #8886 transparent }
-            .topbar__brand-nav, .topbar__search-slot, .topbar__theme, .topbar__utility-button, .topbar__menu { display: none !important }`)
+            .topbar__brand, .topbar__primary-nav, .topbar__search-slot, .topbar__theme, .topbar__utility-button, .topbar__menu { display: none !important }`)
     }]
 
     onNavigationRequested: request => {

@@ -1,5 +1,5 @@
 pkgname=nightstand
-pkgver=0.5.1
+pkgver=0.5.2
 pkgrel=1
 pkgdesc="Noeis on the desktop: read your nightstand and books, keep passages, and see what each added"
 arch=('x86_64' 'aarch64')
