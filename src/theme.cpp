@@ -93,7 +93,8 @@ QString Theme::accentForeground() const {
 }
 
 QString Theme::fragment() const {
-    QString said = "omarchy-colors";
+    // window=clear: this window shows the desktop wherever the page is clear.
+    QString said = "omarchy-colors&window=clear";
     for (const auto &[name, ours] : {std::pair("background", "background"), {"foreground", "foreground"}, {"accent", "accent"},
                                      {"color1", "red"}, {"color2", "green"}, {"color3", "yellow"}})
         if (const QString hex = color(ours).mid(1); !hex.isEmpty())

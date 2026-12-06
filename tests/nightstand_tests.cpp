@@ -118,7 +118,7 @@ private slots:
         QCOMPARE(theme.background(), QString("#ffffff"));
         QCOMPARE(theme.selection(), QString("#eeeeee"));
         QCOMPARE(theme.accentForeground(), QString("white"));
-        QCOMPARE(theme.fragment(), QString("omarchy-colors&background=ffffff&foreground=000000&accent=112233"));
+        QCOMPARE(theme.fragment(), QString("omarchy-colors&window=clear&background=ffffff&foreground=000000&accent=112233"));
         write(dir.path() + "/theme/colors.toml", "accent = \"#7aa2f7\"\n");
         QTRY_COMPARE(theme.background(), QString("#1a1b26"));
     }
@@ -472,6 +472,23 @@ private slots:
         reader.start();
         QVERIFY(reader.line().contains("Noeis mark on the bar"));
         QVERIFY(noeis.sent.isEmpty());
+    }
+
+    void theWallIsKeptAndHungAgainWithoutTheNetwork() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /api/ui-settings"] = {200, {{"theme", "omarchy"}, {"backdrop", "desktop"}}};
+        {
+            Library library(&noeis, dir.path());
+            Reader reader(&noeis, &library);
+            reader.readWall();
+            QTRY_COMPARE(reader.wall(), QString("desktop"));
+        }
+        noeis.online = false;
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.readWall();
+        QCOMPARE(reader.wall(), QString("desktop"));
     }
 
     // ---- The commands.

@@ -25,6 +25,7 @@ class Reader : public QObject {
     Q_PROPERTY(QVariantList added READ added NOTIFY addedChanged)
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
+    Q_PROPERTY(QString wall READ wall NOTIFY wallChanged)
 
 public:
     Reader(Transport *transport, Library *library, FilePicker *picker = nullptr, QObject *parent = nullptr);
@@ -39,6 +40,9 @@ public:
     QVariantList added() const { return Model::connections(m_added); }
     int cursor() const { return m_cursor; }
     QString line() const { return m_line; }
+    // What you hang on the wall at noeis.io, by its name there: '' for a plain
+    // wall, a painting, 'landscape/style' for a sky, or 'desktop'.
+    QString wall() const { return m_wall; }
 
     // The nightstand, from the copy kept here at once, then from Noeis.
     Q_INVOKABLE void start();
@@ -58,6 +62,8 @@ public:
     Q_INVOKABLE QString path() const;
     // Where you are is written down now, as on quitting or turning the page.
     Q_INVOKABLE void stopHere();
+    // The wall, from the copy kept here at once, then from Noeis.
+    Q_INVOKABLE void readWall();
 
 signals:
     void rowsChanged();
@@ -66,6 +72,7 @@ signals:
     void keptChanged();
     void addedChanged();
     void lineChanged();
+    void wallChanged();
 
 private:
     struct Entry {
@@ -85,6 +92,7 @@ private:
     void prefetch(int from);
     void setCursor(int cursor);
     void setLine(const QString &line);
+    void setWall(const QJsonObject &settings);
     void nightstandFrom(const QJsonObject &reply);
 
     Transport *m_transport;
@@ -102,5 +110,6 @@ private:
     QJsonArray m_added;
     int m_cursor = 0;
     QString m_line;
+    QString m_wall;
     QTimer m_stopping;
 };

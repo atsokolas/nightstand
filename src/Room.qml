@@ -8,6 +8,9 @@ import QtWebEngine
 WebEngineView {
     id: view
     readonly property bool arrived: here(url)
+    // The page hangs your desktop, so the window shows through where it is clear.
+    property bool clear: false
+    backgroundColor: clear ? "transparent" : theme.background
 
     function here(address) { return (address + "/").startsWith(site + "/") }
     function outside(address) { if (/^(https?|mailto):/.test(address)) Qt.openUrlExternally(address) }
@@ -24,13 +27,12 @@ WebEngineView {
     Connections {
         target: theme
         function onChanged() {
-            view.runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => hex && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
+            view.runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => /^[0-9a-f]{6}$/i.test(hex) && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
         }
     }
 
     WebEngineProfilePrototype { id: kept; storageName: "noeis" }
     Component.onCompleted: profile = kept.instance()  // not there to be had any sooner
-    backgroundColor: theme.background
     settings.javascriptCanAccessClipboard: true
 
     // What noeis.io's bar says in passing, its work under way and Think's focus,
@@ -49,7 +51,13 @@ WebEngineView {
             .topbar .system-status__trigger { width: auto !important; max-width: none !important; padding-inline: 8px !important }
             html { scrollbar-width: thin; scrollbar-color: #8886 transparent }
             .topbar__brand, .topbar__primary-nav, .topbar__search-slot, .topbar__icon-button, .topbar__utility-button, .topbar__menu { display: none !important }`)
+    }, {
+        // The page says what hangs on its wall whenever it changes, even while you choose.
+        name: "wall",
+        injectionPoint: WebEngineScript.DocumentReady,
+        sourceCode: "(() => { const tell = () => console.info('noeis-wall=' + document.documentElement.getAttribute('data-ui-wall')); new MutationObserver(tell).observe(document.documentElement, { attributeFilter: ['data-ui-wall'] }); tell() })()"
     }]
+    onJavaScriptConsoleMessage: (level, message) => { if (message.startsWith("noeis-wall=")) clear = message === "noeis-wall=desktop" }
 
     onNavigationRequested: request => {
         if (!request.isMainFrame || here(request.url)) return

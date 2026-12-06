@@ -92,6 +92,7 @@ void Reader::nightstandFrom(const QJsonObject &reply) {
 }
 
 void Reader::start() {
+    readWall();
     nightstandFrom(m_library->cached("nightstand"));
     if (!m_transport->connected())
         return setLine(m_opened.isEmpty() ? tr("Connect from the Noeis mark on the bar first.") : QString());
@@ -107,6 +108,23 @@ void Reader::start() {
             setLine(tr("Your nightstand is empty. A link saved from the Noeis panel waits here."));
         prefetch(0);
     });
+}
+
+void Reader::readWall() {
+    setWall(m_library->cached("ui-settings"));
+    if (!m_transport->connected()) return;
+    m_transport->send("GET", "/api/ui-settings", {}, [this](int status, const QJsonObject &reply) {
+        if (status != 200) return;
+        m_library->cache("ui-settings", reply);
+        setWall(reply);
+    });
+}
+
+void Reader::setWall(const QJsonObject &settings) {
+    const QString wall = settings.value("backdrop").toString();
+    if (wall == m_wall) return;
+    m_wall = wall;
+    emit wallChanged();
 }
 
 // Each piece on the nightstand is fetched once in the background, so tonight
