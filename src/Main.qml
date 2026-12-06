@@ -15,7 +15,7 @@ ApplicationWindow {
     minimumHeight: 320
     visible: true
     title: place && room.item ? (room.item.title || "Noeis") : reader.title ? reader.title + " — Noeis" : "Noeis"
-    color: clear ? "transparent" : theme.background
+    color: theme.background
 
     Material.theme: Material.Dark
     Material.accent: theme.accent
@@ -45,18 +45,18 @@ ApplicationWindow {
     property int place: 0
     readonly property bool reading: place === 0
 
-    // The wall you hang at noeis.io hangs here too. A room's page says what it
-    // shows; the nightstand hangs what you keep, by noeis.io's rule for its
+    // The wall you hang at noeis.io hangs here too, by noeis.io's rule for its
     // pictures (note-taker-ui/src/settings/backdrops.js and roomHours.js): a
     // painting at /walls/<id>.webp, a sky at /skies/<landscape>/<style> by day,
-    // at golden hour or by night, and your desktop through a clear window.
-    readonly property bool clear: reading ? reader.wall === "desktop" : Boolean(room.item && room.item.clear)
+    // at golden hour or by night. A plain wall is your Omarchy background. A
+    // room paints its own wall, leaving a plain one clear for the window's.
+    readonly property bool walled: reading || Boolean(room.item && room.item.clear)
     readonly property real veil: 0.72
     property int hour: new Date().getHours()
     Timer { interval: 60000; running: true; repeat: true; onTriggered: win.hour = new Date().getHours() }
     readonly property string picture: {
         const wall = reader.wall
-        if (!wall || wall === "desktop") return ""
+        if (!wall) return theme.wallpaper
         if (!wall.includes("/")) return site + "/walls/" + wall + ".webp"
         return site + "/skies/" + wall + (hour < 5 || hour >= 21 ? "-night" : hour < 8 || hour >= 17 ? "" : "-day") + ".webp"
     }
@@ -173,7 +173,7 @@ ApplicationWindow {
 
     Image {
         anchors.fill: parent
-        visible: win.reading
+        visible: win.walled
         source: win.picture
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -183,7 +183,7 @@ ApplicationWindow {
     Rectangle {
         width: parent.width
         height: win.reading ? parent.height : bar.height
-        visible: win.reading ? reader.wall !== "" : win.clear
+        visible: win.walled
         color: theme.background
         opacity: win.veil
     }
@@ -309,9 +309,8 @@ ApplicationWindow {
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
             }
 
-            // Paper under the words while a wall hangs, as on noeis.io.
+            // Paper under the words, as on noeis.io while a wall hangs.
             Rectangle {
-                visible: reader.wall !== ""
                 color: theme.background
                 x: article.x - win.gutter
                 width: article.width + win.gutter * 2

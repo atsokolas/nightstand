@@ -17,6 +17,7 @@ class Theme : public QObject {
     Q_PROPERTY(QString selection READ selection NOTIFY changed)
     Q_PROPERTY(QString fragment READ fragment NOTIFY changed)
     Q_PROPERTY(int radius READ radius NOTIFY changed)
+    Q_PROPERTY(QString wallpaper READ wallpaper NOTIFY changed)
 
 public:
     explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprctl = {});
@@ -30,6 +31,8 @@ public:
     // The theme as the fragment noeis.io reads: its own names for Omarchy's.
     QString fragment() const;
     int radius() const { return m_radius; }
+    // The desktop's background, as a file URL, or '' without one.
+    QString wallpaper() const;
 
     // A theme's hex colours by name; Omarchy's fallbacks fill what it lacks.
     static QHash<QString, QString> readColors(const QString &path);
@@ -44,6 +47,7 @@ private:
 
     QString m_directory;
     QHash<QString, QString> m_colors = readColors({});
+    QString m_wallpaper;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
     QString m_hyprctl;

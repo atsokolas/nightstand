@@ -123,6 +123,20 @@ private slots:
         QTRY_COMPARE(theme.background(), QString("#1a1b26"));
     }
 
+    void theWallpaperFollowsTheBackground() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/theme/backgrounds");
+        write(dir.path() + "/theme/backgrounds/road.webp", "");
+        write(dir.path() + "/theme/backgrounds/lake.webp", "");
+        Theme theme(dir.path());
+        QCOMPARE(theme.wallpaper(), QString());
+        QFile::link(dir.path() + "/theme/backgrounds/road.webp", dir.path() + "/background");
+        QTRY_COMPARE(theme.wallpaper(), QUrl::fromLocalFile(dir.path() + "/theme/backgrounds/road.webp").toString());
+        QFile::remove(dir.path() + "/background");
+        QFile::link(dir.path() + "/theme/backgrounds/lake.webp", dir.path() + "/background");
+        QTRY_COMPARE(theme.wallpaper(), QUrl::fromLocalFile(dir.path() + "/theme/backgrounds/lake.webp").toString());
+    }
+
     void translatorFollowsTheLanguageFile() {
         QTemporaryDir dir;
         write(dir.path() + "/language", "pt-BR\n");

@@ -41,7 +41,7 @@ public:
     int cursor() const { return m_cursor; }
     QString line() const { return m_line; }
     // What you hang on the wall at noeis.io, by its name there: '' for a plain
-    // wall, a painting, 'landscape/style' for a sky, or 'desktop'.
+    // wall, a painting, or 'landscape/style' for a sky.
     QString wall() const { return m_wall; }
 
     // The nightstand, from the copy kept here at once, then from Noeis.

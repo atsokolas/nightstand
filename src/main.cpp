@@ -35,8 +35,6 @@ int main(int argc, char *argv[]) {
     app.setApplicationVersion(APP_VERSION);
     app.setDesktopFileName("nightstand");
     app.setWindowIcon(QIcon::fromTheme("nightstand"));
-    // The window can be clear, so the desktop shows when your desktop hangs on the wall.
-    QQuickWindow::setDefaultAlphaBuffer(true);
 
     Translator translator;
     app.installTranslator(&translator);

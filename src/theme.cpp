@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
 #include <cmath>
 
 Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl)
@@ -93,7 +94,7 @@ QString Theme::accentForeground() const {
 }
 
 QString Theme::fragment() const {
-    // window=clear: this window shows the desktop wherever the page is clear.
+    // window=clear: this window paints the desktop's background where the page leaves a plain wall clear.
     QString said = "omarchy-colors&window=clear";
     for (const auto &[name, ours] : {std::pair("background", "background"), {"foreground", "foreground"}, {"accent", "accent"},
                                      {"color1", "red"}, {"color2", "green"}, {"color3", "yellow"}})
@@ -122,8 +123,14 @@ void Theme::reload() {
             m_watcher.addPath(path);
 
     const auto colors = readColors(m_directory + "/theme/colors.toml");
-    if (colors != m_colors) {
+    const QString wallpaper = QFileInfo(m_directory + "/background").canonicalFilePath();
+    if (colors != m_colors || wallpaper != m_wallpaper) {
         m_colors = colors;
+        m_wallpaper = wallpaper;
         emit changed();
     }
+}
+
+QString Theme::wallpaper() const {
+    return m_wallpaper.isEmpty() ? QString() : QUrl::fromLocalFile(m_wallpaper).toString();
 }

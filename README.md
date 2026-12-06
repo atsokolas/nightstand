@@ -22,9 +22,9 @@ sign out there and this follows.
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
   iPad open at the same paragraph, and this opens where you stopped on them.
 - **Your wall.** What you hang on the wall at noeis.io (Settings > Appearance)
-  hangs here too: a painting, a painted sky that follows your hour, or *Your
-  desktop*, which leaves the margins clear so your Omarchy background shows
-  through. The words always sit on paper.
+  hangs here too: a painting, or a painted sky that follows your hour. A plain
+  wall is your Omarchy background, and follows it when you change it. The words
+  always sit on paper.
 - **Set for reading.** Text is set in a book face (Noto Serif), or your desktop's
   own, at the size and width you choose; it stays as you leave it.
 - **An ending.** After the last paragraph, what the piece added: the passages it

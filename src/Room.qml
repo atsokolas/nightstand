@@ -8,7 +8,7 @@ import QtWebEngine
 WebEngineView {
     id: view
     readonly property bool arrived: here(url)
-    // The page hangs your desktop, so the window shows through where it is clear.
+    // The page leaves its plain wall clear, for the window to paint your background behind it.
     property bool clear: false
     backgroundColor: clear ? "transparent" : theme.background
 
@@ -52,7 +52,7 @@ WebEngineView {
             html { scrollbar-width: thin; scrollbar-color: #8886 transparent }
             .topbar__brand, .topbar__primary-nav, .topbar__search-slot, .topbar__icon-button, .topbar__utility-button, .topbar__menu { display: none !important }`)
     }, {
-        // The page says what hangs on its wall whenever it changes, even while you choose.
+        // The page says what is on its wall whenever it changes, even while you choose.
         name: "wall",
         injectionPoint: WebEngineScript.DocumentReady,
         sourceCode: "(() => { const tell = () => console.info('noeis-wall=' + document.documentElement.getAttribute('data-ui-wall')); new MutationObserver(tell).observe(document.documentElement, { attributeFilter: ['data-ui-wall'] }); tell() })()"
