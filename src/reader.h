@@ -26,6 +26,7 @@ class Reader : public QObject {
     Q_PROPERTY(QVariantList added READ added NOTIFY addedChanged)
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
+    Q_PROPERTY(bool noting READ noting WRITE setNoting NOTIFY notingChanged)
     Q_PROPERTY(QString wall READ wall NOTIFY wallChanged)
 
 public:
@@ -40,6 +41,8 @@ public:
     // What it added, walked to after the last paragraph; in pencil until inked.
     QVariantList added() const { return Model::connections(m_added); }
     int cursor() const { return m_cursor; }
+    bool noting() const { return m_noting; }
+    void setNoting(bool value);
     QString line() const { return m_line; }
     // What you hang on the wall at noeis.io, by its name there: '' for a plain
     // wall, a painting, or 'landscape/style' for a sky.
@@ -72,6 +75,7 @@ signals:
     void cursorChanged();
     void keptChanged();
     void addedChanged();
+    void notingChanged();
     void lineChanged();
     void wallChanged();
 
@@ -103,6 +107,7 @@ private:
     // What you opened yourself, then what waits.
     QList<Entry> m_opened, m_nightstand;
     QList<Entry> entries() const { return m_opened + m_nightstand; }
+    bool m_noting = false;
     int m_index = 0;
     int m_seq = 0;
     QString m_shown;

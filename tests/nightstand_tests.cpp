@@ -3,6 +3,7 @@
 #include <QPdfWriter>
 #include <QProcess>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -430,6 +431,29 @@ private slots:
         QVERIFY(!Noeis::decode("[").contains("items"));
     }
 
+    void draftsStayOnTheirOriginalParagraph() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        Library library(&noeis, dir.path());
+        library.cache("article:a9", article("Cached", Essay));
+        noeis.answers["GET /articles/a9"] = {200, article("Fresh", Essay)};
+        noeis.answers["GET /api/articles/a9/reading-state"] = {200, {{"readingState", QJsonObject{{"ratio", 1.0}}}}};
+        Reader reader(&noeis, &library);
+        reader.openPiece("a9");
+        reader.setNoting(true);
+        reader.openPiece("other");
+        reader.step(1);
+        QCoreApplication::processEvents();
+        QCOMPARE(reader.title(), QString("Cached"));
+        QCOMPARE(reader.cursor(), 0);
+        reader.keep("The draft.");
+        reader.setNoting(false);
+        QCOMPARE(noeis.count("POST", "/articles/a9/highlights"), 1);
+        QCOMPARE(noeis.sent.last().body["text"].toString(), Essay[0]);
+        reader.openPiece("other");
+        QCOMPARE(noeis.count("GET", "/articles/other"), 1);
+    }
+
     void lateRepliesCannotUndoAStep() {
         QTemporaryDir dir;
         FakeNoeis noeis;
@@ -548,13 +572,48 @@ private slots:
                  QFile::Permissions());
     }
 
+    void aReplacementConnectionCannotReadOrFlushTheOldStore() {
+        QTemporaryDir dir;
+        const auto before = qgetenv("XDG_CONFIG_HOME");
+        auto restore = qScopeGuard([&] {
+            if (before.isNull()) qunsetenv("XDG_CONFIG_HOME");
+            else qputenv("XDG_CONFIG_HOME", before);
+        });
+        qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
+        QDir().mkpath(dir.path() + "/noeis");
+        Noeis local;
+        QCOMPARE(local.cacheScope(), QString("local"));
+        write(Noeis::sessionPath(), R"({"token":"first"})");
+        Noeis first;
+        QVERIFY(first.connected());
+        Library older(&first, dir.filePath(first.cacheScope()));
+        older.cache("nightstand", {{"title", "Private"}});
+        QCOMPARE(Noeis().cacheScope(), first.cacheScope());
+        write(Noeis::sessionPath(), R"({"token":"second"})");
+        Noeis second;
+        QVERIFY(!first.current());
+        QVERIFY(!first.connected());
+        QVERIFY(first.cacheScope() != second.cacheScope());
+        Library newer(&second, dir.filePath(second.cacheScope()));
+        QVERIFY(newer.cached("nightstand").isEmpty());
+        older.keep("a1", "a1", {{"text", "Keep here"}});
+        QCOMPARE(older.waiting(), 1);
+        QCOMPARE(newer.waiting(), 0);
+        int status = 0;
+        first.send("POST", "/unused", {}, [&](int s, const QJsonObject &) { status = s; });
+        QCOMPARE(status, 401);
+    }
+
     void withoutAConnectionItSaysWhere() {
         QTemporaryDir dir;
         FakeNoeis noeis;
         noeis.signedIn = false;
         Library library(&noeis, dir.path());
         Reader reader(&noeis, &library);
+        library.cache("nightstand", {{"items", QJsonArray{QJsonObject{{"_id", "old"}, {"title", "Old"}}}}});
         reader.start();
+        reader.openPiece("old");
+        QVERIFY(reader.rows().isEmpty());
         QVERIFY(reader.line().contains("Noeis mark on the bar"));
         QVERIFY(noeis.sent.isEmpty());
     }

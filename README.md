@@ -12,7 +12,7 @@ It is Noeis in the launcher and `nightstand` on the command line, where `noeis`
 is the Noeis CLI. It uses the connection you approve in the Noeis mark on the
 Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It reads
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
-sign out there and this follows.
+sign out there and the window closes. Reopen it for the new connection.
 
 - **Every room.** Home, Library, Books, Think, Wiki, Editions, Judgment, Museum and
   Work open in this window, from the bar or by number. They are noeis.io itself:
@@ -44,7 +44,8 @@ sign out there and this follows.
 - **In your language.** All fifty of Omarchy's languages, following Setup >
   Language as it changes; Arabic, Hebrew, Persian and Urdu read right to left.
 - **One window.** Opening a file while nightstand is up hands it to the window
-  that is already open.
+  that is already open. While you write a note, the latest request waits
+  until you press Enter to keep the note or Esc to cancel it.
 
 ## Keys
 
@@ -99,10 +100,12 @@ bin/install    # makepkg -fsi: the binary, launcher entry and icon
 
 ## What it keeps on this desktop
 
-`~/.local/share/nightstand/library.sqlite` (in a `0700` directory): copies of
-pieces you have read, where you stopped in each, which local files are which
-Library sources, and the outbox. Deleting it loses only what has not yet been
-sent. `~/.config/nightstand/page.ini`: the typeface, size and width you read in.
+Each connection has its own private `~/.local/share/nightstand/<scope>/library.sqlite`
+with offline copies, places, file links and the outbox. The scope is a digest of
+the server and desktop token, or `local` for signed-out files. Sync before signing
+out. A new connection starts with a fresh cache. Older databases, including
+the previous unscoped `library.sqlite`, stay on disk and are never replayed
+under a new connection. Type settings live in `~/.config/nightstand/page.ini`.
 
 Requests go to Noeis's API over https only, with a deadline, and an answer
 past 16 MB is dropped unread. `NOEIS_API_URL` and `NOEIS_APP_URL` point it at

@@ -64,6 +64,14 @@ void Reader::setLine(const QString &line) {
     emit lineChanged();
 }
 
+void Reader::setNoting(bool value) {
+    if (m_noting == value) return;
+    // Pin the paragraph while writing, including against late resume replies.
+    if (value) m_moved = true;
+    m_noting = value;
+    emit notingChanged();
+}
+
 void Reader::setCursor(int cursor) {
     cursor = qBound(0, cursor, qMax(0, int(m_piece.blocks.size() + m_added.size()) - 1));
     if (cursor == m_cursor) return;
@@ -89,9 +97,9 @@ void Reader::nightstandFrom(const QJsonObject &reply) {
 
 void Reader::start() {
     readWall();
-    nightstandFrom(m_library->cached("nightstand"));
     if (!m_transport->connected())
         return setLine(m_opened.isEmpty() ? tr("Connect from the Noeis mark on the bar first.") : QString());
+    nightstandFrom(m_library->cached("nightstand"));
     m_library->flush();
     m_transport->send("GET", "/api/library/collection?scope=later&limit=40", {}, [this](int status, const QJsonObject &reply) {
         if (status != 200) {
@@ -99,6 +107,7 @@ void Reader::start() {
             return;
         }
         m_library->cache("nightstand", reply);
+        if (m_noting) return;
         nightstandFrom(reply);
         if (m_nightstand.isEmpty() && m_opened.isEmpty())
             setLine(tr("Your nightstand is empty. A link saved from the Noeis panel waits here."));
@@ -139,6 +148,7 @@ void Reader::prefetch(int from) {
 }
 
 void Reader::openFile(const QString &path) {
+    if (m_noting) return;
     if (!Document::readable(path))
         return setLine(tr("Noeis opens EPUB, PDF and Markdown files."));
     const QString sha = Document::sha256(path);
@@ -154,6 +164,7 @@ void Reader::openFile(const QString &path) {
 }
 
 void Reader::openPiece(const QString &article, const QString &passage) {
+    if (m_noting || !m_transport->connected()) return;
     if (find(article) < 0) {
         stopHere();
         m_opened.prepend({article, article, {}, {article, tr("Opening…"), {}, 0}});
@@ -185,7 +196,7 @@ void Reader::upload(const QString &sha, const QString &file) {
 }
 
 void Reader::select(int index, const QString &passage) {
-    if (index < 0 || index >= entries().size()) return;
+    if (m_noting || index < 0 || index >= entries().size()) return;
     stopHere();
     m_index = index;
     m_passage = passage;
@@ -361,7 +372,7 @@ void Reader::strike() {
 }
 
 void Reader::step(int by) {
-    if (m_piece.blocks.isEmpty()) return;
+    if (m_noting || m_piece.blocks.isEmpty()) return;
     const int before = m_cursor;
     setCursor(m_cursor + by);
     if (m_cursor == before) return;

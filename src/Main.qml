@@ -63,6 +63,7 @@ ApplicationWindow {
 
     // To a place by its number, or to a page within one.
     function visit(number, path) {
+        if (noting) return note.forceActiveFocus()
         reader.stopHere()
         help = false
         place = number
@@ -81,7 +82,7 @@ ApplicationWindow {
     }
 
     property bool help: false
-    property bool noting: false
+    readonly property bool noting: reader.noting
     readonly property real muted: 0.62
     readonly property bool wide: width >= 760
     readonly property int gutter: 24
@@ -127,7 +128,7 @@ ApplicationWindow {
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.blocks.length; onActivated: { win.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.blocks.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
@@ -281,6 +282,7 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        enabled: !win.noting
                         onClicked: reader.select(row.index)
                     }
                 }
@@ -531,8 +533,8 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 8
                 placeholderText: qsTr("A note to keep with this paragraph")
-                Keys.onReturnPressed: { reader.keep(text); text = ""; win.noting = false }
-                Keys.onEscapePressed: { text = ""; win.noting = false }
+                Keys.onReturnPressed: { reader.keep(text); text = ""; reader.noting = false }
+                Keys.onEscapePressed: { text = ""; reader.noting = false }
             }
         }
 
@@ -569,6 +571,7 @@ ApplicationWindow {
 
         // A book dropped on the window opens in it.
         DropArea {
+            enabled: !win.noting
             anchors.fill: parent
             onDropped: drop => { if (drop.hasUrls) reader.openFile(decodeURIComponent(drop.urls[0].toString().replace(/^file:\/\//, ""))) }
         }

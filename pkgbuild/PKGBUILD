@@ -1,6 +1,6 @@
 pkgname=nightstand
 pkgver=0.7.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Noeis on the desktop: read your nightstand and books, keep passages, and see what each added"
 arch=('x86_64' 'aarch64')
 url='https://github.com/atsokolas/nightstand'

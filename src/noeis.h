@@ -5,15 +5,16 @@
 #include <QNetworkAccessManager>
 
 // Noeis over https, with the Omarchy plugin's connection: the token in
-// ~/.config/noeis/omarchy.json, read on every request so connecting or
-// signing out in the bar's panel takes effect here at once. The file is the
-// plugin's; nightstand only reads it.
+// ~/.config/noeis/omarchy.json. A window and its outbox belong to one
+// connection. Never send their contents using a replacement token.
 class Noeis : public Transport {
     Q_OBJECT
 public:
     explicit Noeis(QObject *parent = nullptr);
 
-    bool connected() const override { return !token().isEmpty(); }
+    bool connected() const override { return !m_token.isEmpty() && current(); }
+    bool current() const { return token() == m_token; }
+    QString cacheScope() const;
     void send(const QString &method, const QString &path, const QJsonObject &body, Done done) override;
     void upload(const QString &file, Done done) override;
 
@@ -25,6 +26,7 @@ private:
     QNetworkRequest request(const QString &path) const;
     void answer(QNetworkReply *reply, Done done);
 
+    const QString m_token;
     QString m_api;
     QNetworkAccessManager m_network;
 };

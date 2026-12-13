@@ -1,6 +1,7 @@
 #include "noeis.h"
 #include "model.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,7 +11,7 @@
 #include <QNetworkReply>
 
 Noeis::Noeis(QObject *parent)
-    : Transport(parent), m_api(Model::httpsOr(qEnvironmentVariable("NOEIS_API_URL"), Model::Api)) {
+    : Transport(parent), m_token(token()), m_api(Model::httpsOr(qEnvironmentVariable("NOEIS_API_URL"), Model::Api)) {
     m_network.setTransferTimeout(Model::RequestMs);
     m_network.setRedirectPolicy(QNetworkRequest::SameOriginRedirectPolicy);
 }
@@ -27,15 +28,21 @@ QString Noeis::token() const {
     return QJsonDocument::fromJson(file.readAll()).object().value("token").toString();
 }
 
+QString Noeis::cacheScope() const {
+    if (m_token.isEmpty()) return QStringLiteral("local");
+    return QString::fromLatin1(QCryptographicHash::hash(
+        m_api.toUtf8() + '\0' + m_token.toUtf8(), QCryptographicHash::Sha256).toHex());
+}
+
 QNetworkRequest Noeis::request(const QString &path) const {
     QNetworkRequest request(QUrl(m_api + path));
     request.setRawHeader("Accept", "application/json");
-    if (const QString held = token(); !held.isEmpty())
-        request.setRawHeader("Authorization", "Bearer " + held.toUtf8());
+    request.setRawHeader("Authorization", "Bearer " + m_token.toUtf8());
     return request;
 }
 
 void Noeis::send(const QString &method, const QString &path, const QJsonObject &body, Done done) {
+    if (!connected()) return done(401, {});
     QNetworkRequest asked = request(path);
     QByteArray data;
     if (method != "GET") {
@@ -46,6 +53,7 @@ void Noeis::send(const QString &method, const QString &path, const QJsonObject &
 }
 
 void Noeis::upload(const QString &file, Done done) {
+    if (!connected()) return done(401, {});
     auto *source = new QFile(file);
     if (!source->open(QIODevice::ReadOnly)) {
         delete source;

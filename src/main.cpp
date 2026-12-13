@@ -9,6 +9,7 @@
 #include <QQuickWindow>
 #include <QFileInfo>
 #include <QTextStream>
+#include <QTimer>
 #include <QUrl>
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
@@ -40,7 +41,7 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Noeis noeis;
-    Library library(&noeis);
+    Library library(&noeis, Library::defaultDirectory() + "/" + noeis.cacheScope());
 
     QStringList arguments = app.arguments();
     if (headless) {
@@ -92,8 +93,20 @@ int main(int argc, char *argv[]) {
     if (!window)
         return 1;
 
+    // Retire this window when the panel signs out or changes connection.
+    QTimer session;
+    QObject::connect(&session, &QTimer::timeout, &app, [&] {
+        if (!noeis.current()) window->close();
+    });
+    session.start(1000);
+
+    QStringList pending;
     auto open = [&](const QStringList &asked) {
-        if (asked.isEmpty()) return;
+        if (asked.isEmpty() || !noeis.current()) return;
+        if (reader.noting()) {
+            pending = asked;
+            return;
+        }
         if (asked.first().startsWith(Instance::Room)) {
             const auto number = asked.first().mid(Instance::Room.size());
             if (!Instance::roomRequest({number}).isEmpty())
@@ -107,7 +120,18 @@ int main(int argc, char *argv[]) {
             else
                 reader.openFile(one);
     };
+    QObject::connect(&reader, &Reader::notingChanged, &app, [&] {
+        if (!reader.noting() && !pending.isEmpty()) {
+            const QStringList next = pending;
+            pending.clear();
+            open(next);
+        }
+    });
     QObject::connect(&instance, &Instance::asked, &reader, [&](const QStringList &asked) {
+        if (!noeis.current()) {
+            window->close();
+            return;
+        }
         open(asked);
         window->raise();
         window->requestActivate();
