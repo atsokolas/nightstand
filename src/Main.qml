@@ -534,8 +534,15 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: 8
                 placeholderText: qsTr("A note to keep with this paragraph")
-                Keys.onReturnPressed: { reader.keep(text); text = ""; reader.noting = false }
-                Keys.onEscapePressed: { text = ""; reader.noting = false }
+                function finish(keep) {
+                    if (keep) reader.keep(text)
+                    text = ""
+                    // A hidden editor can still consume the next reading shortcut.
+                    bar.forceActiveFocus()
+                    reader.noting = false
+                }
+                Keys.onReturnPressed: finish(true)
+                Keys.onEscapePressed: finish(false)
             }
         }
 

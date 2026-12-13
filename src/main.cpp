@@ -101,7 +101,8 @@ int main(int argc, char *argv[]) {
         const QByteArray draft = window->property("draft").toString().toUtf8();
         if (!draft.trimmed().isEmpty()) {
             QTemporaryFile file(directory + "/unsent-note-XXXXXX.txt");
-            if (file.open() && file.write(draft) == draft.size() && file.flush())
+            // Linux can keep a temporary file anonymous until fileName() gives it a link.
+            if (file.open() && file.write(draft) == draft.size() && file.flush() && !file.fileName().isEmpty())
                 file.setAutoRemove(false);
             else
                 qWarning("Could not save the unsent note on this desktop.");
