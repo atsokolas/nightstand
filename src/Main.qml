@@ -63,7 +63,7 @@ ApplicationWindow {
 
     // To a place by its number, or to a page within one.
     function visit(number, path) {
-        if (noting) return note.forceActiveFocus()
+        if (reader.noting) return note.forceActiveFocus()
         reader.stopHere()
         help = false
         place = number
@@ -83,6 +83,7 @@ ApplicationWindow {
 
     property bool help: false
     readonly property bool noting: reader.noting
+    readonly property string draft: noting ? note.text : ""
     readonly property real muted: 0.62
     readonly property bool wide: width >= 760
     readonly property int gutter: 24

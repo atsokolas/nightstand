@@ -34,7 +34,7 @@ sign out there and the window closes. Reopen it for the new connection.
   it is never offered again. Nothing connected is nothing shown.
 - **The nightstand opens offline.** Each piece on it is fetched once in the
   background and kept on this desktop.
-- **What you keep is never lost.** A passage, a note, what you inked or struck,
+- **Offline sync.** A passage, a note, what you inked or struck,
   or where you stopped goes into an outbox first and is sent when Noeis can be
   reached, oldest first.
 - **Books from this machine**: EPUB, PDF and Markdown open in the same window
@@ -105,7 +105,9 @@ with offline copies, places, file links and the outbox. The scope is a digest of
 the server and desktop token, or `local` for signed-out files. Sync before signing
 out. A new connection starts with a fresh cache. Older databases, including
 the previous unscoped `library.sqlite`, stay on disk and are never replayed
-under a new connection. Type settings live in `~/.config/nightstand/page.ini`.
+under a new connection. If the connection changes while a note is open, the
+unfinished text stays in a private `unsent-note-*.txt` beside that connection’s
+database. It is never sent automatically. Type settings live in `~/.config/nightstand/page.ini`.
 
 Requests go to Noeis's API over https only, with a deadline, and an answer
 past 16 MB is dropped unread. `NOEIS_API_URL` and `NOEIS_APP_URL` point it at
