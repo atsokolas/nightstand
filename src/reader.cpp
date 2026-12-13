@@ -39,11 +39,7 @@ QVariantList Reader::blocks() const {
 QVariantList Reader::kept() const {
     QVariantList list;
     for (int i = 0; i < m_piece.blocks.size(); ++i)
-        for (const auto &passage : m_passages)
-            if (m_piece.blocks[i].text.contains(passage.left(60))) {
-                list.append(i);
-                break;
-            }
+        if (m_kept.contains(i) || m_local.contains(i)) list.append(i);
     return list;
 }
 
@@ -148,6 +144,7 @@ void Reader::openFile(const QString &path) {
     const QString sha = Document::sha256(path);
     const QString key = "file:" + sha;
     if (find(key) < 0) {
+        stopHere();
         m_opened.prepend({key, m_library->articleForFile(sha), path, {key, QFileInfo(path).completeBaseName(), tr("On this desktop"), 0}});
         emit rowsChanged();
     }
@@ -158,6 +155,7 @@ void Reader::openFile(const QString &path) {
 
 void Reader::openPiece(const QString &article, const QString &passage) {
     if (find(article) < 0) {
+        stopHere();
         m_opened.prepend({article, article, {}, {article, tr("Opening…"), {}, 0}});
         emit rowsChanged();
     }
@@ -179,7 +177,10 @@ void Reader::upload(const QString &sha, const QString &file) {
         if (const int at = find("file:" + sha); at >= 0)
             m_opened[at].article = article;
         setLine(tr("In your Library."));
-        if (m_shown == "file:" + sha) ask(m_seq, article);
+        if (m_shown == "file:" + sha && !m_piece.blocks.isEmpty()) {
+            resume(m_seq, article);
+            ask(m_seq, article);
+        }
     });
 }
 
@@ -197,7 +198,11 @@ void Reader::load() {
     const int seq = ++m_seq;
     m_shown = entry->key;
     m_piece = {};
-    m_passages.clear();
+    m_marks = {};
+    m_kept.clear();
+    m_local.clear();
+    m_place = {};
+    m_moved = m_dirty = false;
     setAdded({});
     m_cursor = 0;
     setLine({});
@@ -210,20 +215,22 @@ void Reader::load() {
             reading->deleteLater();
             if (seq != m_seq) return;
             const auto read = reading->result();
-            show(read.piece, {});
+            show(read.piece);
             if (!read.problem.isEmpty()) setLine(read.problem);
             else if (m_line == tr("Opening…")) setLine({});
-            resume(seq);
-            if (const Entry *entry = current(); !entry->article.isEmpty()) ask(seq, entry->article);
+            if (const Entry *entry = current(); entry && !entry->article.isEmpty()) {
+                resume(seq, entry->article);
+                ask(seq, entry->article);
+            }
         });
         reading->setFuture(QtConcurrent::run(Document::read, entry->file));
         return;
     }
     const QString id = entry->article;
     const QJsonObject copy = m_library->cached("article:" + id);
+    m_marks = copy.value("highlights").toArray(); // Older desktop copies embedded the marks.
     if (!copy.isEmpty()) {
-        show(Model::pieceFrom(copy), copy);
-        resume(seq, copy);
+        show(Model::pieceFrom(copy));
     } else {
         emit pieceChanged();
         setLine(tr("Opening…"));
@@ -234,16 +241,17 @@ void Reader::load() {
             return setLine(copy.isEmpty() ? Model::problem(status, reply) : status ? Model::problem(status, reply)
                                           : tr("Offline: the copy kept on this desktop."));
         m_library->cache("article:" + id, reply);
-        const int cursor = m_cursor;
-        show(Model::pieceFrom(reply), reply);
+        // A refreshed body is for next time once the reader has started.
+        if (m_moved || !m_local.isEmpty()) return;
+        if (m_marks.isEmpty() && reply.contains("highlights")) m_marks = reply.value("highlights").toArray();
+        show(Model::pieceFrom(reply));
         setLine({});
-        if (copy.isEmpty() || !m_passage.isEmpty()) resume(seq, reply);
-        else setCursor(cursor);
     });
+    resume(seq, id);
     ask(seq, id);
 }
 
-void Reader::show(const Model::Piece &piece, const QJsonObject &article) {
+void Reader::show(const Model::Piece &piece) {
     m_piece = piece;
     // A piece opened by its id alone is named once it is read.
     for (auto &entry : m_opened)
@@ -252,32 +260,54 @@ void Reader::show(const Model::Piece &piece, const QJsonObject &article) {
             entry.row.detail = piece.byline;
             emit rowsChanged();
         }
-    m_passages.clear();
-    for (const auto &value : article.value("highlights").toArray())
-        if (const QString text = Model::clip(value.toObject().value("text").toString(), Model::BlockChars); text.size() >= Model::PassageChars)
-            m_passages.append(text);
     m_cursor = 0;
     emit pieceChanged();
     emit cursorChanged();
+    setCursor(m_place.isEmpty() ? m_library->place(m_shown) : Model::cursorFor(m_piece.blocks, m_place));
+    applyMarks();
+}
+
+// Body and marks may arrive in either order. A named passage outranks a
+// saved place, and neither may take the reader back after a manual step.
+void Reader::applyMarks() {
+    m_kept.clear();
+    if (!m_piece.blocks.isEmpty() && !m_marks.isEmpty()) {
+        const Model::Snapshot snapshot(m_piece.blocks);
+        for (const auto &value : m_marks) {
+            const auto mark = value.toObject();
+            auto anchor = mark.value("anchor").toObject();
+            if (anchor.value("text").toString().isEmpty()) anchor["text"] = mark.value("text");
+            const int at = snapshot.locate(anchor);
+            if (at < 0) continue;
+            m_kept.insert(at);
+            if (!m_moved && !m_passage.isEmpty() && mark.value("_id").toString() == m_passage)
+                setCursor(at);
+        }
+    }
     emit keptChanged();
 }
 
-// The passage asked for, else where you stopped: Noeis's place when it has one (you may have read on
-// since, elsewhere), else this desktop's.
-void Reader::resume(int seq, const QJsonObject &article) {
-    const Entry *entry = current();
-    for (const auto &value : article.value("highlights").toArray())
-        if (const auto mark = value.toObject(); !m_passage.isEmpty() && mark.value("_id").toString() == m_passage) {
-            m_passage.clear();
-            return setCursor(Model::cursorFor(m_piece.blocks, {{"anchor", QJsonObject{{"text", mark.value("text")}}}}));
-        }
-    setCursor(m_library->place(entry->key));
-    if (entry->article.isEmpty() || !m_transport->connected()) return;
-    m_transport->send("GET", "/api/articles/" + QUrl::toPercentEncoding(entry->article) + "/reading-state", {},
-                      [this, seq](int status, const QJsonObject &reply) {
-        const QJsonObject place = reply.value("readingState").toObject();
-        if (seq == m_seq && status == 200 && !place.isEmpty())
-            setCursor(Model::cursorFor(m_piece.blocks, place));
+void Reader::resume(int seq, const QString &article) {
+    const auto key = "highlights:" + article;
+    const auto cached = m_library->cached(key);
+    if (cached.value("items").isArray()) {
+        m_marks = cached.value("items").toArray();
+        applyMarks();
+    }
+    if (!m_transport->connected()) return;
+    const QString path = "/api/articles/" + QUrl::toPercentEncoding(article);
+    m_transport->send("GET", path + "/highlights", {}, [this, seq, key](int status, const QJsonObject &reply) {
+        if (seq != m_seq || status != 200 || !reply.value("items").isArray()) return;
+        m_library->cache(key, reply);
+        m_marks = reply.value("items").toArray();
+        applyMarks();
+    });
+    if (!m_passage.isEmpty()) return;
+    m_transport->send("GET", path + "/reading-state", {}, [this, seq](int status, const QJsonObject &reply) {
+        if (seq != m_seq || status != 200 || m_moved || !m_local.isEmpty()) return;
+        m_place = reply.value("readingState").toObject();
+        if (!m_place.isEmpty() && !m_piece.blocks.isEmpty())
+            setCursor(Model::cursorFor(m_piece.blocks, m_place));
     });
 }
 
@@ -332,7 +362,10 @@ void Reader::strike() {
 
 void Reader::step(int by) {
     if (m_piece.blocks.isEmpty()) return;
+    const int before = m_cursor;
     setCursor(m_cursor + by);
+    if (m_cursor == before) return;
+    m_moved = m_dirty = true;
     m_stopping.start();
 }
 
@@ -341,7 +374,8 @@ void Reader::turn(int by) { select(qBound(0, m_index + by, int(entries().size())
 void Reader::stopHere() {
     m_stopping.stop();
     const Entry *entry = current();
-    if (!entry || m_piece.blocks.isEmpty() || entry->key != m_shown) return;
+    if (!m_dirty || !entry || m_piece.blocks.isEmpty() || entry->key != m_shown) return;
+    m_dirty = false;
     const int at = qMin(m_cursor, int(m_piece.blocks.size()) - 1);
     m_library->stop(entry->key, entry->article, Model::placeAt(m_piece.blocks, at), at);
 }
@@ -354,7 +388,8 @@ void Reader::keep(const QString &note) {
     QJsonObject passage{{"text", block.text}};
     if (const QString thought = note.trimmed(); !thought.isEmpty()) passage["note"] = thought.left(Model::BlockChars);
     if (block.page) passage["page"] = block.page;
-    m_passages.append(block.text);
+    passage["anchor"] = Model::placeAt(m_piece.blocks, m_cursor).value("anchor");
+    m_local.insert(m_cursor);
     emit keptChanged();
     setLine(note.trimmed().isEmpty() ? tr("Kept.") : tr("Kept, with your note."));
     m_library->keep(entry->key, entry->article, passage);

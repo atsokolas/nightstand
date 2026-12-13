@@ -64,6 +64,7 @@ ApplicationWindow {
     // To a place by its number, or to a page within one.
     function visit(number, path) {
         reader.stopHere()
+        help = false
         place = number
         if (!number) {
             reader.readWall()
@@ -74,7 +75,8 @@ ApplicationWindow {
         room.item.forceActiveFocus()
     }
     function placeOf(path) {
-        const at = places.findIndex(one => one.path && (path + "/").startsWith(one.path + "/"))
+        const route = path.split(/[?#]/)[0]
+        const at = places.findIndex(one => one.path && (route === one.path || route.startsWith(one.path + "/")))
         return at > 0 ? at : place
     }
 
@@ -126,7 +128,7 @@ ApplicationWindow {
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
     ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.blocks.length; onActivated: { win.noting = true; note.forceActiveFocus() } }
-    ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(1, reader.path()) }
+    ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
     ReadingKey { sequences: ["+", "="]; onActivated: win.sized(1) }

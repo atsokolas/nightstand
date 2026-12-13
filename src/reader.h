@@ -6,6 +6,7 @@
 #include "transport.h"
 
 #include <QObject>
+#include <QSet>
 #include <QTimer>
 #include <QVariantList>
 
@@ -83,8 +84,9 @@ private:
     const Entry *current() const;
     int find(const QString &key) const;
     void load();
-    void show(const Model::Piece &piece, const QJsonObject &article);
-    void resume(int seq, const QJsonObject &article = {});
+    void show(const Model::Piece &piece);
+    void resume(int seq, const QString &article);
+    void applyMarks();
     void ask(int seq, const QString &article);
     void setAdded(const QJsonArray &added);
     int connection() const;
@@ -105,7 +107,10 @@ private:
     int m_seq = 0;
     QString m_shown;
     Model::Piece m_piece;
-    QStringList m_passages;
+    QJsonArray m_marks;
+    QSet<int> m_kept, m_local;
+    QJsonObject m_place;
+    bool m_moved = false, m_dirty = false;
     QString m_passage;
     QJsonArray m_added;
     int m_cursor = 0;

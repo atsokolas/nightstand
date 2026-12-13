@@ -107,3 +107,4 @@ Terminal=false
 Categories=Office;Viewer;
 MimeType=application/epub+zip;application/pdf;text/markdown;
 StartupWMClass=nightstand
+X-Noeis-Rooms=true

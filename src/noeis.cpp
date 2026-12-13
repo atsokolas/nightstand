@@ -67,6 +67,13 @@ void Noeis::upload(const QString &file, Done done) {
     answer(reply, done);
 }
 
+// The highlights endpoint returns a bare list. Keep the transport's object
+// contract and distinguish an empty list from an unreadable response.
+QJsonObject Noeis::decode(const QByteArray &data) {
+    const auto document = QJsonDocument::fromJson(data);
+    return document.isArray() ? QJsonObject{{"items", document.array()}} : document.object();
+}
+
 // An answer is read only if it fits: by its declared length first, then by
 // what has arrived. A reply cut off answers as not reached.
 void Noeis::answer(QNetworkReply *reply, Done done) {
@@ -80,6 +87,6 @@ void Noeis::answer(QNetworkReply *reply, Done done) {
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const bool whole = reply->error() == QNetworkReply::NoError || status >= 400;
-        done(whole ? status : 0, whole ? QJsonDocument::fromJson(reply->readAll()).object() : QJsonObject());
+        done(whole ? status : 0, whole ? decode(reply->readAll()) : QJsonObject());
     });
 }

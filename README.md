@@ -18,6 +18,7 @@ sign out there and this follows.
   Work open in this window, from the bar or by number. They are noeis.io itself:
   sign in once, the first time one is opened. That sign-in is this app's own;
   the nightstand goes on using the desktop's connection, and works without it.
+  The Omarchy panel uses these same numbers to open a room in the existing window.
   Links to other sites open in your browser.
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
   iPad open at the same paragraph, and this opens where you stopped on them.
@@ -76,6 +77,7 @@ it could not, with the reason on stderr.
 nightstand next --json
 nightstand keep <article-id> --text "The passage." --note "Why." --json
 nightstand open [file]
+nightstand room <0-9>  # 0 returns to the nightstand, 1–9 select a room
 nightstand read <article-id> [passage-id]
 nightstand skill install   # teaches Claude these commands
 ```

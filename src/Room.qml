@@ -22,7 +22,7 @@ WebEngineView {
         else
             url = site + path + (path.includes("#") ? "" : "#" + theme.fragment)
     }
-    function search() { runJavaScript("document.querySelector('.topbar__search-trigger')?.click()") }
+    function search() { runJavaScript("document.querySelector('.topbar__search-trigger, .topbar [aria-label=\"Open command palette\"]')?.click()") }
 
     Connections {
         target: theme
@@ -50,7 +50,7 @@ WebEngineView {
             .topbar .system-status, .topbar .think-focus-mode { pointer-events: auto }
             .topbar .system-status__trigger { width: auto !important; max-width: none !important; padding-inline: 8px !important }
             html { scrollbar-width: thin; scrollbar-color: #8886 transparent }
-            .topbar__brand, .topbar__primary-nav, .topbar__search-slot, .topbar__icon-button, .topbar__utility-button, .topbar__menu { display: none !important }`)
+            .topbar__brand, .topbar__rooms, .topbar__primary-nav, .topbar__search-slot, .topbar__icon-button, .topbar__utility-button, .topbar__menu { display: none !important }`)
     }, {
         // The page says what is on its wall whenever it changes, even while you choose.
         name: "wall",

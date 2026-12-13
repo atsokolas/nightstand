@@ -18,6 +18,10 @@ public:
     // slash the passage to open at.
     inline static const QString Piece = QStringLiteral("piece:");
 
+    // Room numbers are the same as the keyboard, including 0 for the nightstand.
+    inline static const QString Room = QStringLiteral("room:");
+    static QString roomRequest(const QStringList &arguments);
+
     static QString defaultName();
     // False when no window is listening, so this one should be it.
     static bool handOff(const QStringList &asked, const QString &name = defaultName());

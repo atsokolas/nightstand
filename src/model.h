@@ -27,9 +27,9 @@ constexpr int BlockChars = 20000;
 constexpr int MaxBlocks = 10000;
 constexpr int QuoteChars = 280;
 
-// What the server's reading place holds, as its route bounds it.
-constexpr int AnchorChars = 6000;
-constexpr int ContextChars = 240;
+// Match the web reader’s passage and surrounding context.
+constexpr int AnchorChars = 1600;
+constexpr int ContextChars = 80;
 
 // The shortest passage Noeis keeps.
 constexpr int PassageChars = 3;
@@ -70,6 +70,14 @@ QString importedArticle(const QJsonObject &reply);
 
 // A reading place is a paragraph, sent as the server's anchor and found
 // again by its text, or by how far through the piece it was.
+struct Snapshot {
+    explicit Snapshot(const Blocks &blocks);
+    int paragraph(qsizetype offset) const;
+    int locate(const QJsonObject &anchor) const;
+    QString text;
+    QList<qsizetype> starts;
+};
+
 QJsonObject placeAt(const Blocks &blocks, int cursor);
 int cursorFor(const Blocks &blocks, const QJsonObject &place);
 

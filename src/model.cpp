@@ -1,5 +1,6 @@
 #include "model.h"
 
+#include <algorithm>
 #include <QCoreApplication>
 #include <QHash>
 #include <QRegularExpression>
@@ -156,33 +157,62 @@ QString importedArticle(const QJsonObject &reply) {
     return {};
 }
 
-QJsonObject placeAt(const Blocks &blocks, int cursor) {
-    if (cursor < 0 || cursor >= blocks.size())
-        return {};
-    qsizetype offset = 0;
-    for (int i = 0; i < cursor; ++i)
-        offset += blocks[i].text.size() + 1;
-    const QJsonObject anchor{
-        {"text", blocks[cursor].text.left(AnchorChars)},
-        {"prefix", cursor > 0 ? blocks[cursor - 1].text.right(ContextChars) : QString()},
-        {"suffix", cursor + 1 < blocks.size() ? blocks[cursor + 1].text.left(ContextChars) : QString()},
-        {"startOffsetApprox", qint64(offset)}};
-    return {{"anchor", anchor}, {"ratio", blocks.size() > 1 ? double(cursor) / (blocks.size() - 1) : 0.0}};
+// Keep the same UTF-16 offsets and single spaces as the web reader.
+Snapshot::Snapshot(const Blocks &blocks) {
+    for (const auto &block : blocks) {
+        if (!starts.isEmpty()) text += ' ';
+        starts.append(text.size());
+        text += block.text;
+    }
 }
 
-// The paragraph holding the anchor's opening words (the web marks a place by
-// a passage that may be shorter or longer than one paragraph), else the one
-// as far through the piece as the place was.
+int Snapshot::paragraph(qsizetype offset) const {
+    return int(std::upper_bound(starts.cbegin(), starts.cend(), offset) - starts.cbegin()) - 1;
+}
+
+int Snapshot::locate(const QJsonObject &anchor) const {
+    const QString quote = anchor.value("text").toString().simplified();
+    if (quote.isEmpty()) return -1;
+    const QString prefix = anchor.value("prefix").toString(), suffix = anchor.value("suffix").toString();
+    const auto expected = anchor.value("startOffsetApprox").toInteger(-1);
+    qsizetype best = -1;
+    int score = -1;
+    const QStringView source(text);
+    for (auto at = text.indexOf(quote); at >= 0; at = text.indexOf(quote, at + 1)) {
+        const int rank = 2 * int(source.left(at).endsWith(prefix)) +
+                         2 * int(source.mid(at + quote.size()).startsWith(suffix)) + int(at == expected);
+        if (rank > score) {
+            best = at;
+            score = rank;
+            if (rank == 5 || (rank == 4 && expected < 0)) break;
+        }
+    }
+    return best < 0 ? -1 : paragraph(best);
+}
+
+QJsonObject placeAt(const Blocks &blocks, int cursor) {
+    if (cursor < 0 || cursor >= blocks.size()) return {};
+    const Snapshot snapshot(blocks);
+    const auto offset = snapshot.starts[cursor];
+    const QString quote = blocks[cursor].text.left(AnchorChars);
+    const QJsonObject anchor{
+        {"text", quote},
+        {"prefix", snapshot.text.left(offset).right(ContextChars)},
+        {"suffix", snapshot.text.mid(offset + quote.size(), ContextChars)},
+        {"startOffsetApprox", qint64(offset)}};
+    return {{"anchor", anchor}, {"ratio", double(offset) / qMax(qsizetype(1), snapshot.text.size())}};
+}
+
 int cursorFor(const Blocks &blocks, const QJsonObject &place) {
-    if (blocks.isEmpty() || place.isEmpty())
-        return 0;
-    const QString text = clip(place.value("anchor").toObject().value("text").toString(), AnchorChars);
-    const QString start = text.left(60);
-    if (!start.isEmpty())
-        for (int i = 0; i < blocks.size(); ++i)
-            if (blocks[i].text.contains(start) || text.startsWith(blocks[i].text.left(60)))
-                return i;
-    return qBound(0, qRound(place.value("ratio").toDouble() * (blocks.size() - 1)), int(blocks.size() - 1));
+    if (blocks.isEmpty() || place.isEmpty()) return 0;
+    const Snapshot snapshot(blocks);
+    const auto anchor = place.value("anchor").toObject();
+    if (const int at = snapshot.locate(anchor); at >= 0) return at;
+    // Older copies may end before the rest of the quoted passage.
+    const QString quote = anchor.value("text").toString();
+    if (quote.startsWith(blocks.last().text)) return int(blocks.size()) - 1;
+    const double ratio = qBound(0.0, place.value("ratio").toDouble(), 1.0);
+    return snapshot.paragraph(qsizetype(ratio * snapshot.text.size()));
 }
 
 // Failures as sentences someone can act on, never a status code.

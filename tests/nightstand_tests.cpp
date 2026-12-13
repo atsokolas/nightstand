@@ -12,6 +12,7 @@
 #include "instance.h"
 #include "library.h"
 #include "model.h"
+#include "noeis.h"
 #include "reader.h"
 #include "theme.h"
 #include "translator.h"
@@ -99,13 +100,28 @@ private slots:
     void placesAreFoundAgain() {
         const auto blocks = Model::pieceFrom(article("A", Essay)).blocks;
         const QJsonObject place = Model::placeAt(blocks, 2);
-        QCOMPARE(place["anchor"].toObject()["prefix"].toString(), Essay[1]);
+        QCOMPARE(place["anchor"].toObject()["prefix"].toString(), Essay[0] + " " + Essay[1] + " ");
+        QCOMPARE(place["anchor"].toObject()["suffix"].toString(), " " + Essay[3]);
         QCOMPARE(place["anchor"].toObject()["startOffsetApprox"].toInt(), int(Essay[0].size() + Essay[1].size() + 2));
-        QCOMPARE(place["ratio"].toDouble(), 2.0 / 3);
+        QCOMPARE(place["ratio"].toDouble(), double(Essay[0].size() + Essay[1].size() + 2) / Essay.join(" ").size());
         QCOMPARE(Model::cursorFor(blocks, place), 2);
         QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "asks for patience"}}}, {"ratio", 0.0}}), 1);
         QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", Essay[3] + " And more after."}}}}), 3);
         QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "nowhere"}}}, {"ratio", 1.0}}), 3);
+    }
+
+    void placesUseCharacterOffsetsAndContext() {
+        const auto blocks = Model::blocksOf("Opening words.\n\nRepeated.\n\nA different lead.\n\nRepeated.\n\nEnd.");
+        const auto saved = Model::placeAt(blocks, 3);
+        QCOMPARE(Model::cursorFor(blocks, saved), 3);
+        QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "Repeated."}, {"prefix", "lead. "}}}}), 3);
+        QCOMPARE(Model::cursorFor(blocks, {{"anchor", QJsonObject{{"text", "Repeated."},
+            {"startOffsetApprox", saved["anchor"].toObject()["startOffsetApprox"]}}}}), 3);
+        const auto longFirst = Model::blocksOf(QString(1800, 'x') + " tail.\n\nShort.\n\nEnd.");
+        QCOMPARE(Model::cursorFor(longFirst, {{"ratio", 0.8}}), 0);
+        const auto anchor = Model::placeAt(longFirst, 0)["anchor"].toObject();
+        QCOMPARE(anchor["text"].toString().size(), 1600);
+        QCOMPARE(anchor["suffix"].toString(), QString(80, 'x'));
     }
 
     // ---- The theme and the language.
@@ -281,9 +297,8 @@ private slots:
         noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{
             QJsonObject{{"_id", "a1"}, {"title", "On Patience"}, {"minutes", 6}},
             QJsonObject{{"_id", "a2"}, {"title", "Another"}, {"minutes", 9}}}}}};
-        QJsonObject first = article("On Patience", Essay);
-        first["highlights"] = QJsonArray{QJsonObject{{"text", Essay[0]}}};
-        noeis.answers["GET /articles/a1"] = {200, first};
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
+        noeis.answers["GET /api/articles/a1/highlights"] = {200, Noeis::decode(R"([{"_id":"h1","text":"The first paragraph sets the table."}])")};
         noeis.answers["GET /articles/a2"] = {200, article("Another", {"Only paragraph."})};
         noeis.answers["GET /api/articles/a1/reading-state"] = {200, {{"readingState", QJsonObject{
             {"anchor", QJsonObject{{"text", "asks for patience"}}}, {"ratio", 0.3}}}}};
@@ -295,7 +310,7 @@ private slots:
         reader.start();
         QTRY_COMPARE(reader.title(), QString("On Patience"));
         QTRY_COMPARE(reader.cursor(), 1);                        // where the web stopped
-        QCOMPARE(reader.kept(), QVariantList({0}));              // a passage already kept
+        QTRY_COMPARE(reader.kept(), QVariantList({0}));              // a passage already kept
         QTRY_VERIFY(!library.cached("article:a2").isEmpty());    // tonight's reading, ahead of time
 
         reader.step(1);
@@ -391,6 +406,50 @@ private slots:
         QCOMPARE(reader.rows().size(), 1);
     }
 
+    void separateMarksSurviveOfflineAndRespectSelection() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /articles/a9"] = {200, article("On Patience", {"Again.", "Pause.", "Again."})};
+        const auto marks = Noeis::decode(R"([{"_id":"h3","text":"Again.","anchor":{"text":"Again.","prefix":"Pause. "}}])");
+        noeis.answers["GET /api/articles/a9/highlights"] = {200, marks};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.openPiece("a9", "h3");
+        QTRY_COMPARE(reader.cursor(), 2);
+        QCOMPARE(reader.kept(), QVariantList({2}));
+        QCOMPARE(noeis.count("GET", "/api/articles/a9/reading-state"), 0);
+        reader.stopHere();
+        QCOMPARE(noeis.count("PUT", "/api/articles/a9/reading-state"), 0);
+        noeis.online = false;
+        Reader offline(&noeis, &library);
+        offline.openPiece("a9", "h3");
+        QCOMPARE(offline.cursor(), 2);
+        QTRY_VERIFY(offline.line().startsWith("Offline"));
+        QCOMPARE(offline.kept(), QVariantList({2}));
+        QCOMPARE(Noeis::decode("[]").value("items"), QJsonValue(QJsonArray()));
+        QVERIFY(!Noeis::decode("[").contains("items"));
+    }
+
+    void lateRepliesCannotUndoAStep() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        Library library(&noeis, dir.path());
+        library.cache("article:a9", article("Cached", Essay));
+        noeis.answers["GET /articles/a9"] = {200, article("Fresh", Essay)};
+        noeis.answers["GET /api/articles/a9/highlights"] = {200, Noeis::decode(R"([{"_id":"h3","text":"The third is the one worth keeping."}])")};
+        noeis.answers["GET /api/articles/a9/reading-state"] = {200, {{"readingState", QJsonObject{{"ratio", 1.0}}}}};
+        Reader reader(&noeis, &library);
+        reader.openPiece("a9", "h3");
+        reader.step(1);
+        QTRY_COMPARE(reader.kept(), QVariantList({2}));
+        QCOMPARE(reader.cursor(), 1);
+        reader.openPiece("a9");
+        reader.step(1);
+        QTRY_COMPARE(noeis.count("GET", "/api/articles/a9/reading-state"), 1);
+        QCoreApplication::processEvents();
+        QCOMPARE(reader.cursor(), 2);
+    }
+
     // Every language says everything the app says.
     void everyCatalogIsWhole() {
         QStringList said;
@@ -460,6 +519,15 @@ private slots:
 
     // A second launch hands its files to the window that is up, and finds
     // no window when none listens.
+    void roomsUseOnlyTheNumberKeys() {
+        for (int n = 0; n <= 9; ++n)
+            QCOMPARE(Instance::roomRequest({QString::number(n)}), "room:" + QString::number(n));
+        for (const auto &bad : {"", "-1", "10", "/work", "1\n2", "https://example.com"})
+            QVERIFY(Instance::roomRequest({bad}).isEmpty());
+        QVERIFY(Instance::roomRequest({"1", "2"}).isEmpty());
+        QVERIFY(Instance::roomRequest({}).isEmpty());
+    }
+
     void aSecondLaunchHandsOff() {
         QTemporaryDir dir;
         const QString name = dir.path() + "/nightstand.sock";
@@ -470,9 +538,12 @@ private slots:
         QVERIFY(Instance::handOff({"/books/a.md", Instance::Piece + "a1/h1"}, name));
         QTRY_COMPARE(asked.size(), 1);
         QCOMPARE(asked[0][0].toStringList(), QStringList({"/books/a.md", "piece:a1/h1"}));
-        QVERIFY(Instance::handOff({}, name));      // just come forward
+        QVERIFY(Instance::handOff({Instance::roomRequest({"9"})}, name));
         QTRY_COMPARE(asked.size(), 2);
-        QVERIFY(asked[1][0].toStringList().isEmpty());
+        QCOMPARE(asked[1][0].toStringList(), QStringList({"room:9"}));
+        QVERIFY(Instance::handOff({}, name));      // just come forward
+        QTRY_COMPARE(asked.size(), 3);
+        QVERIFY(asked[2][0].toStringList().isEmpty());
         QCOMPARE(QFile::permissions(name) & (QFile::ReadOther | QFile::WriteOther | QFile::ReadGroup | QFile::WriteGroup),
                  QFile::Permissions());
     }

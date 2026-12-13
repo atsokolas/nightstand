@@ -15,6 +15,13 @@ Instance::Instance(const QString &name, QObject *parent) : QObject(parent), m_na
     });
 }
 
+QString Instance::roomRequest(const QStringList &arguments) {
+    const auto number = arguments.value(0);
+    if (arguments.size() != 1 || number.size() != 1 || number.front() < '0' || number.front() > '9')
+        return {};
+    return Room + number;
+}
+
 // The user's runtime directory is theirs alone; without one, a name that
 // carries their uid.
 QString Instance::defaultName() {

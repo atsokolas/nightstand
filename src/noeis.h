@@ -18,6 +18,7 @@ public:
     void upload(const QString &file, Done done) override;
 
     static QString sessionPath();
+    static QJsonObject decode(const QByteArray &data);
 
 private:
     QString token() const;

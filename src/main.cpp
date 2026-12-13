@@ -48,15 +48,24 @@ int main(int argc, char *argv[]) {
         return Cli::run(arguments, noeis, library, out, err);
     }
 
-    // `nightstand open [file]`, the launcher's `nightstand %f`, or
+    // `nightstand room <number>`, `nightstand open [file]`, the launcher's `nightstand %f`, or
     // `nightstand read <piece> [passage]`. A window already up takes them, and
     // this one leaves.
     arguments.removeFirst();
     const QString command = arguments.value(0);
-    if (command == "open" || command == "read")
+    if (command == "open" || command == "read" || command == "room")
         arguments.removeFirst();
     QStringList asked;
-    if (command == "read")
+    if (command == "room") {
+        const auto request = Instance::roomRequest(arguments);
+        if (request.isEmpty()) {
+            QTextStream(stderr) << "Usage: nightstand room <0-9>\n";
+            return 1;
+        }
+        asked.append(request);
+    } else if (command == "open" && arguments.isEmpty()) {
+        asked.append(Instance::Room + "0");
+    } else if (command == "read")
         asked.append(Instance::Piece + arguments.join('/'));
     else
         for (const auto &file : arguments)
@@ -84,8 +93,14 @@ int main(int argc, char *argv[]) {
         return 1;
 
     auto open = [&](const QStringList &asked) {
-        if (!asked.isEmpty())
-            window->setProperty("place", 0);
+        if (asked.isEmpty()) return;
+        if (asked.first().startsWith(Instance::Room)) {
+            const auto number = asked.first().mid(Instance::Room.size());
+            if (!Instance::roomRequest({number}).isEmpty())
+                QMetaObject::invokeMethod(window, "visit", Q_ARG(QVariant, number.toInt()), Q_ARG(QVariant, QString()));
+            return;
+        }
+        window->setProperty("place", 0);
         for (const auto &one : asked)
             if (one.startsWith(Instance::Piece))
                 reader.openPiece(one.mid(Instance::Piece.size()).section('/', 0, 0), one.section('/', 1));
