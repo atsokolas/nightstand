@@ -137,7 +137,7 @@ ApplicationWindow {
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.blocks.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
@@ -171,19 +171,24 @@ ApplicationWindow {
 
     // The paragraph you are on sits a third of the way down the page.
     function reveal() {
-        const end = reader.cursor - reader.blocks.length
-        const on = end < 0 ? blocks.itemAt(reader.cursor) : added.itemAt(end)
-        if (!on) return flick.contentY = 0
+        flick.headerItem.forceLayout()
+        const end = reader.cursor - reader.length
+        // Only what is near the page is built, so go near it first.
+        if (!flick.itemAtIndex(Math.min(reader.cursor, reader.length - 1)))
+            flick.positionViewAtIndex(Math.min(reader.cursor, reader.length - 1), ListView.Beginning)
+        const on = end < 0 ? flick.itemAtIndex(reader.cursor) : flick.footerItem.connections.itemAt(end)
+        if (!on) return flick.contentY = flick.originY
         const top = on.mapToItem(flick.contentItem, 0, 0).y - flick.height / 3
-        flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, top))
+        flick.contentY = Math.max(flick.originY, Math.min(flick.originY + flick.contentHeight - flick.height, top))
     }
 
     // Scrolling is reading too: where the page settles, the paragraph a third of
     // the way down is the one you are on, and the last one at the end.
     property bool scrolled: false
     function settle() {
-        let on = reader.blocks.length - 1
-        if (!flick.atYEnd) while (on > 0 && blocks.itemAt(on).mapToItem(flick, 0, 0).y > flick.height / 3) on--
+        const x = flick.width / 2, y = flick.contentY + flick.height / 3
+        const on = flick.atYEnd || y >= flick.footerItem.y ? reader.length - 1
+                 : Math.max(0, flick.indexAt(x, y), flick.indexAt(x, y - flick.spacing))
         scrolled = true
         reader.moveTo(on)
         scrolled = false
@@ -330,38 +335,48 @@ ApplicationWindow {
             }
         }
 
+        // Paper under the words, as on noeis.io while a wall hangs.
+        Rectangle {
+            color: theme.background
+            anchors.top: flick.top
+            anchors.bottom: flick.bottom
+            x: flick.x + flick.margin - win.gutter
+            width: flick.column + win.gutter * 2
+        }
+
         // ---- The piece.
-        Flickable {
+        ListView {
             id: flick
             anchors.left: win.wide ? list.right : parent.left
             anchors.leftMargin: win.wide ? win.gutter : 0
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: noteBar.visible ? noteBar.top : parent.bottom
-            contentHeight: article.y + article.height + win.gutter * 2
+            // A line a reader's eye can follow, centred in what is left.
+            readonly property real column: Math.min(width - win.gutter * 4, page.size * page.ems)
+            readonly property real margin: (width - column) / 2
+            spacing: Math.round(page.size * 0.8)
+            currentIndex: -1
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             onMovementEnded: win.settle()
+            // At the top it stays at the top, as what stands over the piece comes and goes.
+            property real start: 0
+            onOriginYChanged: {
+                if (contentY <= start) contentY = originY
+                start = originY
+            }
 
             Behavior on contentY {
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
             }
 
-            // Paper under the words, as on noeis.io while a wall hangs.
-            Rectangle {
-                color: theme.background
-                x: article.x - win.gutter
-                width: article.width + win.gutter * 2
-                height: Math.max(flick.height, flick.contentHeight)
-            }
-
-            Column {
-                id: article
-                // A line a reader's eye can follow, centred in what is left.
-                width: Math.min(flick.width - win.gutter * 4, page.size * page.ems)
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: win.gutter
-                spacing: Math.round(page.size * 0.8)
+            header: Column {
+                x: flick.margin
+                width: flick.column
+                topPadding: win.gutter
+                bottomPadding: flick.spacing
+                spacing: flick.spacing
 
                 Label {
                     width: parent.width
@@ -390,84 +405,96 @@ ApplicationWindow {
                     textFormat: Text.PlainText
                     opacity: win.muted
                 }
+            }
 
-                Repeater {
-                    id: blocks
-                    model: reader.blocks
+            model: reader.blocks
 
-                    Item {
-                        id: block
-                        required property var modelData
-                        required property int index
-                        readonly property bool quote: modelData.kind === "quote"
-                        readonly property bool heading: modelData.kind === "heading"
-                        readonly property bool kept: reader.kept.indexOf(index) !== -1
-                        width: article.width
-                        height: blockText.implicitHeight
+            delegate: Item {
+                id: block
+                required property var modelData
+                required property int index
+                readonly property bool quote: modelData.kind === "quote"
+                readonly property bool heading: modelData.kind === "heading"
+                readonly property bool kept: reader.kept.indexOf(index) !== -1
+                width: flick.width
+                height: blockText.implicitHeight
 
-                        // The paragraph you are on, marked in the margin; a kept one
-                        // keeps a dot there.
-                        Rectangle {
-                            anchors.right: parent.left
-                            anchors.rightMargin: 12
-                            width: 2
-                            height: parent.height
-                            radius: 1
-                            color: theme.accent
-                            visible: reader.cursor === block.index
-                        }
-                        Rectangle {
-                            anchors.right: parent.left
-                            anchors.rightMargin: 20
-                            y: Math.round(page.size * 0.6)
-                            width: 6
-                            height: 6
-                            radius: 3
-                            color: theme.accent
-                            visible: block.kept
-                        }
-                        Rectangle {
-                            visible: block.quote
-                            anchors.left: parent.left
-                            width: 2
-                            height: parent.height
-                            color: theme.foreground
-                            opacity: 0.25
-                        }
+                Item {
+                    x: flick.margin
+                    width: flick.column
+                    height: parent.height
 
-                        Label {
-                            id: blockText
-                            anchors.left: parent.left
-                            anchors.leftMargin: block.quote ? 16 : 0
-                            anchors.right: parent.right
-                            text: (block.modelData.kind === "item" ? "•  " : "") + block.modelData.text
-                            textFormat: Text.PlainText
-                            wrapMode: Text.Wrap
-                            lineHeight: block.heading ? 1.1 : 1.2
-                            font.family: win.face
-                            font.pixelSize: block.heading ? Math.round(page.size * 1.2) : page.size
-                            font.weight: block.heading ? Font.DemiBold : Font.Normal
-                            font.italic: block.quote
-                            topPadding: block.heading ? 10 : 0
-                        }
+                    // The paragraph you are on, marked in the margin; a kept one
+                    // keeps a dot there.
+                    Rectangle {
+                        anchors.right: parent.left
+                        anchors.rightMargin: 12
+                        width: 2
+                        height: parent.height
+                        radius: 1
+                        color: theme.accent
+                        visible: reader.cursor === block.index
+                    }
+                    Rectangle {
+                        anchors.right: parent.left
+                        anchors.rightMargin: 20
+                        y: Math.round(page.size * 0.6)
+                        width: 6
+                        height: 6
+                        radius: 3
+                        color: theme.accent
+                        visible: block.kept
+                    }
+                    Rectangle {
+                        visible: block.quote
+                        anchors.left: parent.left
+                        width: 2
+                        height: parent.height
+                        color: theme.foreground
+                        opacity: 0.25
+                    }
 
-                        Label {
-                            visible: block.modelData.page > 0 && (block.index === 0 || reader.blocks[block.index - 1].page !== block.modelData.page)
-                            anchors.right: parent.left
-                            anchors.rightMargin: 34
-                            text: block.modelData.page
-                            textFormat: Text.PlainText
-                            opacity: win.muted * 0.8
-                            font.pixelSize: 11
-                        }
+                    Label {
+                        id: blockText
+                        anchors.left: parent.left
+                        anchors.leftMargin: block.quote ? 16 : 0
+                        anchors.right: parent.right
+                        text: (block.modelData.kind === "item" ? "•  " : "") + block.modelData.text
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        lineHeight: block.heading ? 1.1 : 1.2
+                        font.family: win.face
+                        font.pixelSize: block.heading ? Math.round(page.size * 1.2) : page.size
+                        font.weight: block.heading ? Font.DemiBold : Font.Normal
+                        font.italic: block.quote
+                        topPadding: block.heading ? 10 : 0
+                    }
+
+                    Label {
+                        visible: block.modelData.page > 0
+                        anchors.right: parent.left
+                        anchors.rightMargin: 34
+                        text: block.modelData.page
+                        textFormat: Text.PlainText
+                        opacity: win.muted * 0.8
+                        font.pixelSize: 11
                     }
                 }
+            }
+
+            footer: Column {
+                readonly property alias connections: added
+                x: flick.margin
+                width: flick.column
+                topPadding: flick.spacing
+                bottomPadding: win.gutter * 2
+                spacing: flick.spacing
 
                 // ---- What it added to what you keep: in pencil until you ink it,
                 //      gone once struck. Nothing connected is nothing shown.
                 Label {
                     width: parent.width
-                    visible: reader.added.length > 0 && reader.blocks.length > 0
+                    visible: reader.added.length > 0 && reader.length > 0
                     text: qsTr("WHAT IT ADDED")
                     opacity: win.muted
                     font.pixelSize: 12
@@ -477,14 +504,14 @@ ApplicationWindow {
 
                 Repeater {
                     id: added
-                    model: reader.blocks.length ? reader.added : []
+                    model: reader.length ? reader.added : []
 
                     Item {
                         id: connection
                         required property var modelData
                         required property int index
-                        readonly property bool on: reader.cursor === reader.blocks.length + index
-                        width: article.width
+                        readonly property bool on: reader.cursor === reader.length + index
+                        width: flick.column
                         height: said.implicitHeight
 
                         Rectangle {

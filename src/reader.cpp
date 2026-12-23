@@ -5,6 +5,7 @@
 #include <QtConcurrent>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <algorithm>
 
 Reader::Reader(Transport *transport, Library *library, FilePicker *picker, QObject *parent)
     : QObject(parent), m_transport(transport), m_library(library), m_picker(picker) {
@@ -28,19 +29,22 @@ QVariantList Reader::rows() const {
     return list;
 }
 
+// A page is numbered at the paragraph it begins with.
 QVariantList Reader::blocks() const {
     QVariantList list;
-    for (const auto &block : m_piece.blocks)
-        list.append(QVariantMap{{"kind", block.kind}, {"text", block.text}, {"page", block.page}});
+    int page = 0;
+    for (const auto &block : m_piece.blocks) {
+        list.append(QVariantMap{{"kind", block.kind}, {"text", block.text}, {"page", block.page == page ? 0 : block.page}});
+        page = block.page;
+    }
     return list;
 }
 
 // Every paragraph that holds a passage you keep, here or anywhere else.
 QVariantList Reader::kept() const {
-    QVariantList list;
-    for (int i = 0; i < m_piece.blocks.size(); ++i)
-        if (m_kept.contains(i) || m_local.contains(i)) list.append(i);
-    return list;
+    QList<int> at = (m_kept | m_local).values();
+    std::sort(at.begin(), at.end());
+    return QVariantList(at.cbegin(), at.cend());
 }
 
 const Reader::Entry *Reader::current() const {
@@ -274,6 +278,8 @@ void Reader::load() {
         if (status != 200)
             return setLine(copy.isEmpty() ? Model::problem(status, reply) : status ? Model::problem(status, reply)
                                           : tr("Offline: the copy kept on this desktop."));
+        // The copy shown is still the piece.
+        if (reply == copy) return;
         m_library->cache("article:" + id, reply);
         // A refreshed body is for next time once the reader has started.
         if (m_moved || !m_local.isEmpty()) return;

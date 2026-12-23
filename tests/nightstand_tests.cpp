@@ -368,6 +368,25 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // A copy that is still the piece is not drawn over itself, nor written again.
+    void anUnchangedPieceIsShownOnce() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
+        Library library(&noeis, dir.path());
+        library.cache("article:a1", article("On Patience", Essay));
+        Reader reader(&noeis, &library);
+        QSignalSpy drawn(&reader, &Reader::pieceChanged);
+        reader.openPiece("a1");
+        QCOMPARE(reader.length(), 4);
+        QTRY_COMPARE(noeis.count("GET", "/api/added/a1"), 1);
+        QTest::qWait(20);
+        QCOMPARE(drawn.size(), 1);
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay.mid(1))};
+        reader.openPiece("a1");
+        QTRY_COMPARE(reader.length(), 3);                        // a changed one is
+    }
+
     // Scrolling to a paragraph writes the place down as stepping does, once.
     void scrollingKeepsYourPlace() {
         QTemporaryDir dir;

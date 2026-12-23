@@ -22,6 +22,7 @@ class Reader : public QObject {
     Q_PROPERTY(QString title READ title NOTIFY pieceChanged)
     Q_PROPERTY(QString byline READ byline NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList blocks READ blocks NOTIFY pieceChanged)
+    Q_PROPERTY(int length READ length NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList kept READ kept NOTIFY keptChanged)
     Q_PROPERTY(QVariantList added READ added NOTIFY addedChanged)
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
@@ -34,6 +35,7 @@ public:
 
     QVariantList rows() const;
     int index() const { return m_index; }
+    int length() const { return int(m_piece.blocks.size()); }
     QString title() const { return m_piece.title; }
     QString byline() const { return m_piece.byline; }
     QVariantList blocks() const;
