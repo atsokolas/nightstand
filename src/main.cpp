@@ -29,32 +29,11 @@ int main(int argc, char *argv[]) {
     const bool headless = argc > 1 && Cli::handles(QString::fromLocal8Bit(argv[1]));
     if (headless)
         qputenv("QT_QPA_PLATFORM", "offscreen");
-    else
-        QtWebEngineQuick::initialize();
-
-    QGuiApplication app(argc, argv);
-    app.setApplicationName("nightstand");
-    app.setApplicationVersion(APP_VERSION);
-    app.setDesktopFileName("nightstand");
-    app.setWindowIcon(QIcon::fromTheme("nightstand"));
-
-    Translator translator;
-    app.installTranslator(&translator);
-
-    Noeis noeis;
-    const QString directory = Library::defaultDirectory() + "/" + noeis.cacheScope();
-    Library library(&noeis, directory);
-
-    QStringList arguments = app.arguments();
-    if (headless) {
-        QTextStream out(stdout), err(stderr);
-        return Cli::run(arguments, noeis, library, out, err);
-    }
 
     // `nightstand room <number>`, `nightstand open [file]`, the launcher's `nightstand %f`, or
     // `nightstand read <piece> [passage]`. A window already up takes them, and
-    // this one leaves.
-    arguments.removeFirst();
+    // this one leaves before it has started anything of its own.
+    QStringList arguments(argv + 1, argv + argc);
     const QString command = arguments.value(0);
     if (command == "open" || command == "read" || command == "room")
         arguments.removeFirst();
@@ -73,8 +52,29 @@ int main(int argc, char *argv[]) {
     else
         for (const auto &file : arguments)
             asked.append(QFileInfo(file).absoluteFilePath());
-    if (Instance::handOff(asked))
-        return 0;
+    if (!headless) {
+        if (Instance::handOff(asked)) return 0;
+        QtWebEngineQuick::initialize();
+    }
+
+    QGuiApplication app(argc, argv);
+    app.setApplicationName("nightstand");
+    app.setApplicationVersion(APP_VERSION);
+    app.setDesktopFileName("nightstand");
+    app.setWindowIcon(QIcon::fromTheme("nightstand"));
+
+    Translator translator;
+    app.installTranslator(&translator);
+
+    Noeis noeis;
+    const QString directory = Library::defaultDirectory() + "/" + noeis.cacheScope();
+    Library library(&noeis, directory);
+
+    if (headless) {
+        QTextStream out(stdout), err(stderr);
+        return Cli::run(app.arguments(), noeis, library, out, err);
+    }
+
     Instance instance;
     instance.listen();
 
