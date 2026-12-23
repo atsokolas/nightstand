@@ -4,8 +4,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtCore
 
-// The bar, and under it a room of noeis.io or the reading window: your
-// Reading on the left, the piece on the right, in the theme's page and ink,
+// The bar, and under it a room of noeis.io or, once you open a piece there, the
+// reading window: what waits on the left, the piece on the right, in the theme's page and ink,
 // and what it added after the last paragraph. The keyboard does the reading.
 ApplicationWindow {
     id: win
@@ -23,8 +23,8 @@ ApplicationWindow {
     Material.background: theme.background
     Material.roundedScale: theme.radius
 
-    // Reading, here, then noeis.io's rooms and pages, by their
-    // names and addresses there.
+    // The reading window, which a piece opens and the bar leaves out, then
+    // noeis.io's rooms and pages, by their names and addresses there.
     readonly property list<var> places: [
         { name: qsTr("Reading"), path: "" },
         { name: "Home", path: "/" },
@@ -44,6 +44,8 @@ ApplicationWindow {
     readonly property int rooms: 9
     property int place: 0
     readonly property bool reading: place === 0
+    // The room you are in, or read from and go back to.
+    readonly property int here: room.item ? placeOf(String(room.item.url).slice(site.length)) || 1 : 1
 
     // The wall you hang at noeis.io hangs here too, by noeis.io's rule for its
     // pictures (note-taker-ui/src/settings/backdrops.js and roomHours.js): a
@@ -61,20 +63,24 @@ ApplicationWindow {
         return site + "/skies/" + wall + (hour < 5 || hour >= 21 ? "-night" : hour < 8 || hour >= 17 ? "" : "-day") + ".webp"
     }
 
-    // To a place by its number, or to a page within one.
+    // To a place by its number, or to a page within one. The room you read from
+    // is as you left it.
     function visit(number, path) {
         if (reader.noting) return note.forceActiveFocus()
         reader.stopHere()
         help = false
+        const back = reading && number === here && !path && room.item && !room.item.failed
         place = number
-        if (!number) {
-            reader.readWall()
-            reader.refreshReading()
-            return bar.forceActiveFocus()
-        }
+        if (!number) return
         room.active = true
-        room.item.go(path || places[number].path)
+        if (!back) room.item.go(path || places[number].path)
         room.item.forceActiveFocus()
+    }
+    onPlaceChanged: {
+        if (place) return
+        reader.readWall()
+        reader.refreshReading()
+        bar.forceActiveFocus()
     }
     function placeOf(path) {
         const route = path.split(/[?#]/)[0]
@@ -101,6 +107,7 @@ ApplicationWindow {
         ["Ctrl+O", qsTr("Open a book or document")],
         ["1–" + rooms, places.slice(1, rooms + 1).map(one => one.name).join(", ")],
         ["Ctrl+0", qsTr("Reading")],
+        ["Esc", places[here].name],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]
@@ -159,7 +166,7 @@ ApplicationWindow {
         }
     }
     ReadingKey { sequence: "?"; onActivated: win.help = !win.help }
-    ReadingKey { sequence: "Escape"; enabled: win.reading && win.help; onActivated: win.help = false }
+    ReadingKey { sequence: "Escape"; onActivated: win.help ? win.help = false : win.visit(win.here) }
     ReadingKey { sequence: "Q"; onActivated: win.close() }
 
     // The paragraph you are on sits a third of the way down the page.
@@ -213,7 +220,7 @@ ApplicationWindow {
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
         places: win.places
-        current: win.place
+        current: win.here
         searchable: !win.reading
         onChosen: number => win.visit(number)
         onSearched: room.item.search()
@@ -232,7 +239,15 @@ ApplicationWindow {
     }
     Connections {
         target: room.item
-        function onUrlChanged() { if (!win.reading) win.place = win.placeOf(String(room.item.url).slice(site.length).replace(/[?#].*/, "")) }
+        function onUrlChanged() { if (!win.reading) win.place = win.here }
+        // A piece opened in a room is read here, and the room stays where it was.
+        function onOpened(article, passage) {
+            if (!reader.openPiece(article, passage)) return
+            win.place = 0
+            room.item.back()
+        }
+        // Without the network there is still what waits, kept here.
+        function onFailedChanged() { if (room.item.failed) win.place = 0 }
     }
 
     Item {

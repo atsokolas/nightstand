@@ -179,14 +179,15 @@ void Reader::openFile(const QString &path) {
         upload(sha, path);
 }
 
-void Reader::openPiece(const QString &article, const QString &passage) {
-    if (m_noting || !m_transport->connected()) return;
+bool Reader::openPiece(const QString &article, const QString &passage) {
+    if (m_noting || !m_transport->connected()) return false;
     if (find(article) < 0) {
         stopHere();
         m_opened.prepend({article, article, {}, {article, tr("Opening…"), {}, 0, {}}});
         emit rowsChanged();
     }
     select(find(article), passage);
+    return true;
 }
 
 void Reader::choose() {

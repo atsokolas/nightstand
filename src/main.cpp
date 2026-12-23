@@ -66,8 +66,8 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         asked.append(request);
-    } else if (command == "open" && arguments.isEmpty()) {
-        asked.append(Instance::Room + "0");
+    } else if (arguments.isEmpty()) {
+        asked.append(Instance::Room + "1");  // Home
     } else if (command == "read")
         asked.append(Instance::Piece + arguments.join('/'));
     else

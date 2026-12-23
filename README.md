@@ -14,6 +14,9 @@ Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
 sign out there and the window closes. Reopen it for the new connection.
 
+- **It opens on Home.** Open a piece in any room and it is read here, in the
+  window's own reader; Esc goes back to the room as you left it. When noeis.io
+  cannot be reached, what waits is still here to read.
 - **Every room.** Home, Library, Books, Think, Wiki, Editions, Judgment, Museum and
   Work open in this window, from the bar or by number. They are noeis.io itself:
   sign in once, the first time one is opened. That sign-in is this app's own;
@@ -57,12 +60,13 @@ sign out there and the window closes. Reopen it for the new connection.
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
 | `i` `x` | At the end: ink what it added, or strike it |
 | `o` | Open the piece, or the connection you are on, in its room |
+| `Esc` | Back to the room you came from |
 | `+` `-` | Larger and smaller type |
 | `[` `]` | Narrower and wider page |
 | `f` | Book or desktop typeface |
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
 | `1`–`9` | Home, Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
-| `Ctrl` + a number | The same from inside a room; `Ctrl+0` opens Reading |
+| `Ctrl` + a number | The same from inside a room; `Ctrl+0` returns to the piece you are reading |
 | `q` | Quit |
 | `?` | These keys |
 
@@ -78,7 +82,7 @@ it could not, with the reason on stderr.
 nightstand next --json
 nightstand keep <article-id> --text "The passage." --note "Why." --json
 nightstand open [file]
-nightstand room <0-9>  # 0 returns to Reading, 1–9 select a room
+nightstand room <0-9>  # 0 returns to the piece you are reading, 1–9 select a room
 nightstand read <article-id> [passage-id]
 nightstand skill install   # teaches Claude these commands
 ```

@@ -3,7 +3,7 @@ import QtQuick.Shapes
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// The way from room to room, over the nightstand and noeis.io alike.
+// The way from room to room, over noeis.io and the reading window alike.
 Item {
     id: bar
     property list<var> places
@@ -69,15 +69,15 @@ Item {
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
         clip: true
-        model: bar.places
-        currentIndex: bar.current
+        model: bar.places.slice(1)
+        currentIndex: bar.current - 1
         highlightMoveDuration: 0
         delegate: Place {
             required property var modelData
             required property int index
             text: modelData.name
-            here: index === bar.current
-            onClicked: bar.chosen(index)
+            here: index + 1 === bar.current
+            onClicked: bar.chosen(index + 1)
         }
         WheelHandler {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

@@ -54,7 +54,7 @@ public:
     // A file from this machine, read here and brought into your Library.
     Q_INVOKABLE void openFile(const QString &path);
     // A piece by its id, at a passage you kept if one is named.
-    void openPiece(const QString &article, const QString &passage = {});
+    Q_INVOKABLE bool openPiece(const QString &article, const QString &passage = {});
     // The desktop's file chooser, for a book to open.
     Q_INVOKABLE void choose();
     Q_INVOKABLE void select(int index, const QString &passage = {});

@@ -15,13 +15,36 @@ WebEngineView {
     function here(address) { return (address + "/").startsWith(site + "/") }
     function outside(address) { if (/^(https?|mailto):/.test(address)) Qt.openUrlExternally(address) }
 
+    // A piece's page is read in the window's own reader, unless it was asked for
+    // here by name.
+    signal opened(string article, string passage)
+    property string asked: ""
+    function named(address, name) { return (new RegExp("/library\\?(?:[^#]*&)?" + name + "=([0-9a-f]{24})").exec(address) || ["", ""])[1] }
+    onUrlChanged: {
+        const article = named(String(url), "articleId")
+        if (!article) asked = ""
+        else if (article !== asked) opened(article, named(String(url), "highlightId"))
+    }
+
+    // noeis.io could not be reached.
+    property bool failed: false
+    onLoadingChanged: info => {
+        if (info.status === WebEngineView.LoadSucceededStatus) failed = false
+        else if (info.status === WebEngineView.LoadFailedStatus && info.errorDomain === WebEngineView.ConnectionErrorDomain) failed = true
+    }
+
     // Another room without loading the site again, once it is here.
     function go(path) {
-        if (arrived && !loading)
+        asked = named(path, "articleId")
+        if (arrived && !loading && !failed)
             runJavaScript("history.pushState({}, '', " + JSON.stringify(path) + "); dispatchEvent(new PopStateEvent('popstate', {state: history.state}))")
-        else
+        else {
+            failed = false
             url = site + path + (path.includes("#") ? "" : "#" + theme.fragment)
+        }
     }
+    // The page's own way back: the view's skips a step nobody clicked for.
+    function back() { runJavaScript("history.back()") }
     function search() { runJavaScript("document.querySelector('.topbar__search-trigger, .topbar [aria-label=\"Open command palette\"]')?.click()") }
 
     Connections {
