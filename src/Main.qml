@@ -171,10 +171,22 @@ ApplicationWindow {
         flick.contentY = Math.max(0, Math.min(flick.contentHeight - flick.height, top))
     }
 
+    // Scrolling is reading too: where the page settles, the paragraph a third of
+    // the way down is the one you are on, and the last one at the end.
+    property bool scrolled: false
+    function settle() {
+        let on = reader.blocks.length - 1
+        if (!flick.atYEnd) while (on > 0 && blocks.itemAt(on).mapToItem(flick, 0, 0).y > flick.height / 3) on--
+        scrolled = true
+        reader.moveTo(on)
+        scrolled = false
+    }
+
     Connections {
         target: reader
         function onVisit(path) { win.visit(win.placeOf(path) || 2, path) }
-        function onCursorChanged() { Qt.callLater(win.reveal) }
+        // The page never moves under a reader who scrolled it.
+        function onCursorChanged() { if (!win.scrolled) Qt.callLater(win.reveal) }
     }
 
     Image {
@@ -314,6 +326,7 @@ ApplicationWindow {
             contentHeight: article.y + article.height + win.gutter * 2
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            onMovementEnded: win.settle()
 
             Behavior on contentY {
                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic }

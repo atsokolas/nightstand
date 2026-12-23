@@ -393,10 +393,12 @@ void Reader::strike() {
     setAdded(added);
 }
 
-void Reader::step(int by) {
+void Reader::step(int by) { moveTo(m_cursor + by); }
+
+void Reader::moveTo(int cursor) {
     if (m_noting || m_piece.blocks.isEmpty()) return;
     const int before = m_cursor;
-    setCursor(m_cursor + by);
+    setCursor(cursor);
     if (m_cursor == before) return;
     m_moved = m_dirty = true;
     m_stopping.start();

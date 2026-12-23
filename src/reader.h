@@ -59,6 +59,8 @@ public:
     Q_INVOKABLE void choose();
     Q_INVOKABLE void select(int index, const QString &passage = {});
     Q_INVOKABLE void step(int by);
+    // The paragraph you are reading now, by key or by scrolling to it.
+    Q_INVOKABLE void moveTo(int cursor);
     Q_INVOKABLE void turn(int by);
     Q_INVOKABLE void keep(const QString &note = {});
     Q_INVOKABLE void ink();

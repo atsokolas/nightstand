@@ -368,6 +368,30 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // Scrolling to a paragraph writes the place down as stepping does, once.
+    void scrollingKeepsYourPlace() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{QJsonObject{{"_id", "a1"}, {"title", "On Patience"}}}}}};
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
+        noeis.answers["PUT /api/articles/a1/reading-state"] = {200, {}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.start();
+        QTRY_COMPARE(reader.blocks().size(), 4);
+
+        reader.moveTo(0);
+        reader.stopHere();
+        QCOMPARE(library.place("a1"), -1);                       // staying put is not a move
+        reader.moveTo(2);
+        reader.moveTo(3);
+        QTRY_COMPARE(noeis.count("PUT", "/api/articles/a1/reading-state"), 1);
+        QCOMPARE(library.place("a1"), 3);
+        reader.setNoting(true);
+        reader.moveTo(0);
+        QCOMPARE(reader.cursor(), 3);                            // a note stays with its paragraph
+    }
+
     // The end of a piece: what it added is walked to after the last paragraph,
     // inked or struck through the outbox, and there offline too.
     void theEndingIsInkedOrStruck() {
