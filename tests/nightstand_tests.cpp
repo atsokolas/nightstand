@@ -61,6 +61,7 @@ private slots:
         for (const auto &b : blocks) seen << b.kind + ":" + b.text;
         QCOMPARE(seen, QStringList({"heading:On slow reading", "paragraph:First & best.", "paragraph:Still first.",
                                     "quote:Read less.", "item:One", "item:Two", "paragraph:Loose text"}));
+        QCOMPARE(Model::blocksOf("<p>It <strong>matters</strong>, <a href=\"#\">so</a>.</p>")[0].text, QString("It matters, so."));
         QCOMPARE(Model::blocksOf("A pasted line.\n\nAnother.").size(), 2);
         const auto markup = Model::blocksOf("<p>Look<img src=\"https://example.com/x.png\">here</p><p>&lt;img src=x&gt;</p>");
         QCOMPARE(markup[0].text, QString("Look here"));

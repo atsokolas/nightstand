@@ -25,8 +25,10 @@ QString plain(const QString &html) {
         {"amp", "&"}, {"lt", "<"}, {"gt", ">"}, {"quot", "\""}, {"apos", "'"}, {"nbsp", " "},
         {"rsquo", "’"}, {"lsquo", "‘"}, {"rdquo", "”"}, {"ldquo", "“"}, {"mdash", "—"},
         {"ndash", "–"}, {"hellip", "…"}};
-    static const QRegularExpression tag("<[^>]*>"), entity("&(#x?[0-9a-f]+|[a-z]+);", QRegularExpression::CaseInsensitiveOption);
-    const QString text = QString(html).replace(tag, " ");
+    // A mark within a sentence leaves no space behind: <b>so</b>, not "so ,".
+    static const QRegularExpression inlined(R"(</?(a|abbr|b|cite|code|em|i|mark|q|s|small|span|strong|sub|sup|u)\b[^>]*>)", QRegularExpression::CaseInsensitiveOption),
+        tag("<[^>]*>"), entity("&(#x?[0-9a-f]+|[a-z]+);", QRegularExpression::CaseInsensitiveOption);
+    const QString text = QString(html).remove(inlined).replace(tag, " ");
     QString out;
     qsizetype at = 0;
     for (auto it = entity.globalMatch(text); it.hasNext();) {
