@@ -33,31 +33,31 @@ static int next(bool asJson, Transport &transport, Library &library, QTextStream
     int status = -1;
     QJsonObject reply;
     QEventLoop loop;
-    transport.send("GET", "/api/library/collection?scope=later&limit=40", {}, [&](int s, const QJsonObject &r) {
+    transport.send("GET", Model::ReadingPath, {}, [&](int s, const QJsonObject &r) {
         status = s;
         reply = r;
         loop.quit();
     });
     if (status < 0) loop.exec();
     if (status == 200)
-        library.cache("nightstand", reply);
-    else if (status == 0 && !library.cached("nightstand").isEmpty())
-        reply = library.cached("nightstand");
+        library.cache("reading", reply);
+    else if (status == 0 && !library.cached("reading").isEmpty())
+        reply = library.cached("reading");
     else
         return fail(err, Model::problem(status, reply));
 
-    const auto rows = Model::nightstandRows(reply);
+    const auto rows = Model::readingRows(reply);
     if (rows.isEmpty()) {
         if (asJson) json(out, QJsonValue::Null);
-        else out << tr("Your nightstand is empty. A link saved from the Noeis panel waits here.") << "\n";
+        else out << tr("Your reading list is empty. Choose an article in your Inbox.") << "\n";
         return 0;
     }
     const auto &row = rows.first();
-    const QString url = Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + Model::articlePath(row.id);
+    const QString url = Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + (row.webPath.isEmpty() ? Model::articlePath(row.id) : row.webPath);
     if (asJson)
         json(out, QJsonObject{{"id", row.id}, {"title", row.title}, {"detail", row.detail}, {"minutes", row.minutes}, {"url", url}});
     else
-        out << QStringList{row.title, row.detail, row.minutes ? tr("%1 min").arg(row.minutes) : QString()}.filter(QRegularExpression(".")).join("  ·  ")
+        out << QStringList{row.title, row.detail, row.minutes ? (row.started ? tr("%1 min left") : tr("%1 min")).arg(row.minutes) : QString()}.filter(QRegularExpression(".")).join("  ·  ")
             << "\n" << url << "\n";
     return 0;
 }

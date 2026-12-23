@@ -11,7 +11,10 @@
   "Kept, with your note.": "Đã giữ, kèm ghi chú của bạn.",
   "Next and previous paragraph": "Đoạn tiếp theo và trước",
   "Next and previous piece": "Bài tiếp theo và trước",
-  "Nightstand": "Tủ đầu giường",
+  "Reading": "Đọc",
+  "Reading now": "Đang đọc",
+  "Up next": "Tiếp theo",
+  "%1 min left": "Còn %1 phút",
   "Search": "Tìm kiếm",
   "Noeis could not be reached. Check your connection and try again.": "Không kết nối được với Noeis. Hãy kiểm tra kết nối rồi thử lại.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis không nhận tệp này. Những gì bạn giữ từ tệp sẽ ở lại đây.",
@@ -31,7 +34,7 @@
   "These keys": "Các phím này",
   "The skill could not be written to %1.": "Không ghi được kỹ năng vào %1.",
   "Untitled": "Không có tiêu đề",
-  "Your nightstand is empty. A link saved from the Noeis panel waits here.": "Tủ đầu giường của bạn đang trống. Liên kết lưu từ bảng Noeis sẽ chờ ở đây.",
+  "Your reading list is empty. Choose an article in your Inbox.": "Danh sách đọc đang trống. Hãy chọn một bài trong hộp thư đến.",
   "Books and documents": "Sách và tài liệu",
   "%n waiting to sync": {
     "other": "%n mục chờ đồng bộ"

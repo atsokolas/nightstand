@@ -11,7 +11,10 @@
   "Kept, with your note.": "Disimpan, dengan nota anda.",
   "Next and previous paragraph": "Perenggan seterusnya dan sebelumnya",
   "Next and previous piece": "Bacaan seterusnya dan sebelumnya",
-  "Nightstand": "Meja sisi katil",
+  "Reading": "Bacaan",
+  "Reading now": "Sedang dibaca",
+  "Up next": "Seterusnya",
+  "%1 min left": "Baki %1 min",
   "Search": "Cari",
   "Noeis could not be reached. Check your connection and try again.": "Noeis tidak dapat dicapai. Semak sambungan anda dan cuba lagi.",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis tidak menerima fail ini. Apa yang anda simpan daripadanya kekal di sini.",
@@ -31,7 +34,7 @@
   "These keys": "Kekunci ini",
   "The skill could not be written to %1.": "Kemahiran tidak dapat ditulis ke %1.",
   "Untitled": "Tanpa tajuk",
-  "Your nightstand is empty. A link saved from the Noeis panel waits here.": "Meja sisi katil anda kosong. Pautan yang disimpan dari panel Noeis menunggu di sini.",
+  "Your reading list is empty. Choose an article in your Inbox.": "Senarai bacaan kosong. Pilih artikel daripada peti masuk.",
   "Books and documents": "Buku dan dokumen",
   "%n waiting to sync": {
     "other": "%n menunggu penyegerakan"

@@ -10,7 +10,7 @@
 #include <QTimer>
 #include <QVariantList>
 
-// The window's one job: read what waits on your nightstand, or a book from
+// The window's one job: read what waits in Reading, or a book from
 // this machine, a paragraph at a time, keep the passages worth keeping, and see what it
 // added at the end.
 // Where you stop is remembered here and on Noeis, so the web and the iPad
@@ -48,8 +48,9 @@ public:
     // wall, a painting, or 'landscape/style' for a sky.
     QString wall() const { return m_wall; }
 
-    // The nightstand, from the copy kept here at once, then from Noeis.
+    // Reading, from the copy kept here at once, then from Noeis.
     Q_INVOKABLE void start();
+    Q_INVOKABLE void refreshReading();
     // A file from this machine, read here and brought into your Library.
     Q_INVOKABLE void openFile(const QString &path);
     // A piece by its id, at a passage you kept if one is named.
@@ -70,6 +71,7 @@ public:
     Q_INVOKABLE void readWall();
 
 signals:
+    void visit(const QString &path);
     void rowsChanged();
     void pieceChanged();
     void cursorChanged();
@@ -95,21 +97,22 @@ private:
     void setAdded(const QJsonArray &added);
     int connection() const;
     void upload(const QString &sha, const QString &file);
-    void prefetch(int from);
+    void prefetch(int from, int seq);
     void setCursor(int cursor);
     void setLine(const QString &line);
     void setWall(const QJsonObject &settings);
-    void nightstandFrom(const QJsonObject &reply);
+    void readingFrom(const QJsonObject &reply);
 
     Transport *m_transport;
     Library *m_library;
     FilePicker *m_picker;
     // What you opened yourself, then what waits.
-    QList<Entry> m_opened, m_nightstand;
-    QList<Entry> entries() const { return m_opened + m_nightstand; }
+    QList<Entry> m_opened, m_reading;
+    QList<Entry> entries() const { return m_opened + m_reading; }
     bool m_noting = false;
     int m_index = 0;
     int m_seq = 0;
+    int m_readingSeq = 0;
     QString m_shown;
     Model::Piece m_piece;
     QJsonArray m_marks;

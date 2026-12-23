@@ -47,7 +47,7 @@ const Reader::Entry *Reader::current() const {
     if (m_index < 0) return nullptr;
     if (m_index < m_opened.size()) return &m_opened[m_index];
     const qsizetype at = m_index - m_opened.size();
-    return at < m_nightstand.size() ? &m_nightstand[at] : nullptr;
+    return at < m_reading.size() ? &m_reading[at] : nullptr;
 }
 
 int Reader::find(const QString &key) const {
@@ -79,19 +79,28 @@ void Reader::setCursor(int cursor) {
     emit cursorChanged();
 }
 
-void Reader::nightstandFrom(const QJsonObject &reply) {
+void Reader::readingFrom(const QJsonObject &reply) {
     const QString shown = m_shown;
-    m_nightstand.clear();
-    for (const auto &row : Model::nightstandRows(reply))
-        if (find(row.id) < 0)
-            m_nightstand.append({row.id, row.id, {}, row});
+    const auto rows = Model::readingRows(reply);
+    // A direct open can arrive before the list. Restore that article to its ordered slot.
+    QSet<QString> queued;
+    for (const auto &row : rows) queued.insert(row.id);
+    if (const Entry *open = current(); open && open->key == shown && !queued.contains(shown)
+        && m_index >= m_opened.size() && !open->article.isEmpty())
+        m_opened.prepend(*open);
+    m_opened.removeIf([&](const Entry &entry) { return queued.contains(entry.key); });
+    m_reading.clear();
+    for (const auto &row : rows)
+        m_reading.append({row.id, row.webPath.isEmpty() ? row.id : QString(), {}, row});
     emit rowsChanged();
     // A reload keeps the piece open where it now stands.
-    if (const int at = find(shown); at >= 0 && at != m_index) {
+    const int at = find(shown);
+    if (at < 0 && !m_reading.isEmpty()) {
+        m_index = 0;
+        load();
+    } else if (at >= 0 && at != m_index) {
         m_index = at;
         emit pieceChanged();
-    } else if (shown.isEmpty() && current()) {
-        load();
     }
 }
 
@@ -99,19 +108,26 @@ void Reader::start() {
     readWall();
     if (!m_transport->connected())
         return setLine(m_opened.isEmpty() ? tr("Connect from the Noeis mark on the bar first.") : QString());
-    nightstandFrom(m_library->cached("nightstand"));
+    readingFrom(m_library->cached("reading"));
+    refreshReading();
+}
+
+void Reader::refreshReading() {
+    if (!m_transport->connected()) return;
     m_library->flush();
-    m_transport->send("GET", "/api/library/collection?scope=later&limit=40", {}, [this](int status, const QJsonObject &reply) {
+    const int seq = ++m_readingSeq;
+    m_transport->send("GET", Model::ReadingPath, {}, [this, seq](int status, const QJsonObject &reply) {
+        if (seq != m_readingSeq) return;
         if (status != 200) {
-            if (m_nightstand.isEmpty()) setLine(Model::problem(status, reply));
+            if (m_reading.isEmpty()) setLine(Model::problem(status, reply));
             return;
         }
-        m_library->cache("nightstand", reply);
+        m_library->cache("reading", reply);
         if (m_noting) return;
-        nightstandFrom(reply);
-        if (m_nightstand.isEmpty() && m_opened.isEmpty())
-            setLine(tr("Your nightstand is empty. A link saved from the Noeis panel waits here."));
-        prefetch(0);
+        readingFrom(reply);
+        if (m_reading.isEmpty() && m_opened.isEmpty())
+            setLine(tr("Your reading list is empty. Choose an article in your Inbox."));
+        prefetch(0, seq);
     });
 }
 
@@ -132,17 +148,17 @@ void Reader::setWall(const QJsonObject &settings) {
     emit wallChanged();
 }
 
-// Each piece on the nightstand is fetched once in the background, so tonight
+// Each piece in Reading is fetched once in the background, so tonight
 // it opens without the network.
-void Reader::prefetch(int from) {
-    for (int i = from; i < m_nightstand.size(); ++i) {
-        const QString id = m_nightstand[i].article;
-        if (!m_library->cached("article:" + id).isEmpty())
+void Reader::prefetch(int from, int seq) {
+    for (int i = from; i < m_reading.size(); ++i) {
+        const QString id = m_reading[i].article;
+        if (id.isEmpty() || id == m_shown || !m_library->cached("article:" + id).isEmpty())
             continue;
-        return m_transport->send("GET", "/articles/" + QUrl::toPercentEncoding(id), {}, [this, id, i](int status, const QJsonObject &reply) {
-            if (status != 200) return;
+        return m_transport->send("GET", "/articles/" + QUrl::toPercentEncoding(id), {}, [this, id, i, seq](int status, const QJsonObject &reply) {
+            if (seq != m_readingSeq || status != 200) return;
             m_library->cache("article:" + id, reply);
-            prefetch(i + 1);
+            prefetch(i + 1, seq);
         });
     }
 }
@@ -155,7 +171,7 @@ void Reader::openFile(const QString &path) {
     const QString key = "file:" + sha;
     if (find(key) < 0) {
         stopHere();
-        m_opened.prepend({key, m_library->articleForFile(sha), path, {key, QFileInfo(path).completeBaseName(), tr("On this desktop"), 0}});
+        m_opened.prepend({key, m_library->articleForFile(sha), path, {key, QFileInfo(path).completeBaseName(), tr("On this desktop"), 0, {}}});
         emit rowsChanged();
     }
     select(find(key));
@@ -167,7 +183,7 @@ void Reader::openPiece(const QString &article, const QString &passage) {
     if (m_noting || !m_transport->connected()) return;
     if (find(article) < 0) {
         stopHere();
-        m_opened.prepend({article, article, {}, {article, tr("Opening…"), {}, 0}});
+        m_opened.prepend({article, article, {}, {article, tr("Opening…"), {}, 0, {}}});
         emit rowsChanged();
     }
     select(find(article), passage);
@@ -196,8 +212,10 @@ void Reader::upload(const QString &sha, const QString &file) {
 }
 
 void Reader::select(int index, const QString &passage) {
-    if (m_noting || index < 0 || index >= entries().size()) return;
+    if (m_noting || index < 0 || index >= m_opened.size() + m_reading.size()) return;
     stopHere();
+    const auto &row = index < m_opened.size() ? m_opened[index].row : m_reading[index - m_opened.size()].row;
+    if (!row.webPath.isEmpty()) return emit visit(row.webPath);
     m_index = index;
     m_passage = passage;
     load();
@@ -217,6 +235,10 @@ void Reader::load() {
     setAdded({});
     m_cursor = 0;
     setLine({});
+    if (!entry->row.webPath.isEmpty()) {
+        show({entry->row.title, entry->row.detail, {}});
+        return setLine("O  ·  " + tr("Open it on noeis.io"));
+    }
     // A book is read off the window's thread: a long PDF takes a while.
     if (!entry->file.isEmpty()) {
         emit pieceChanged();
@@ -409,5 +431,6 @@ void Reader::keep(const QString &note) {
 QString Reader::path() const {
     const Entry *entry = current();
     return connection() >= 0 ? Model::connectionPath(m_added[connection()].toObject())
+         : entry && !entry->row.webPath.isEmpty() ? entry->row.webPath
          : entry && !entry->article.isEmpty() ? Model::articlePath(entry->article) : QString();
 }

@@ -1,12 +1,12 @@
 # Noeis for Omarchy
 
-Read what waits on your [Noeis](https://www.noeis.io) nightstand, or a book
+Open Reading now and Up next in [Noeis](https://www.noeis.io), or a book
 from this machine, a paragraph at a time, keep the passages worth keeping,
 and see what each piece added to what you already keep, with every room of
 noeis.io along the top. An app for
 [Omarchy](https://omarchy.org), in your theme and from the keyboard.
 
-![Noeis with made-up essays: the nightstand on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
+![Noeis with made-up essays: the reading list on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
 
 It is Noeis in the launcher and `nightstand` on the command line, where `noeis`
 is the Noeis CLI. It uses the connection you approve in the Noeis mark on the
@@ -17,7 +17,7 @@ sign out there and the window closes. Reopen it for the new connection.
 - **Every room.** Home, Library, Books, Think, Wiki, Editions, Judgment, Museum and
   Work open in this window, from the bar or by number. They are noeis.io itself:
   sign in once, the first time one is opened. That sign-in is this app's own;
-  the nightstand goes on using the desktop's connection, and works without it.
+  the reading list goes on using the desktop's connection, and works without it.
   The Omarchy panel uses these same numbers to open a room in the existing window.
   Links to other sites open in your browser.
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
@@ -32,7 +32,7 @@ sign out there and the window closes. Reopen it for the new connection.
   echoes or argues with, the questions it answers, the pages it belongs on. Each
   is in pencil until you ink it, which keeps the connection, or strike it, and
   it is never offered again. Nothing connected is nothing shown.
-- **The nightstand opens offline.** Each piece on it is fetched once in the
+- **Reading opens offline.** Each piece on it is fetched once in the
   background and kept on this desktop.
 - **Offline sync.** A passage, a note, what you inked or struck,
   or where you stopped goes into an outbox first and is sent when Noeis can be
@@ -62,7 +62,7 @@ sign out there and the window closes. Reopen it for the new connection.
 | `f` | Book or desktop typeface |
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
 | `1`–`9` | Home, Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
-| `Ctrl` + a number | The same from inside a room; `Ctrl+0` is the nightstand |
+| `Ctrl` + a number | The same from inside a room; `Ctrl+0` opens Reading |
 | `q` | Quit |
 | `?` | These keys |
 
@@ -78,7 +78,7 @@ it could not, with the reason on stderr.
 nightstand next --json
 nightstand keep <article-id> --text "The passage." --note "Why." --json
 nightstand open [file]
-nightstand room <0-9>  # 0 returns to the nightstand, 1–9 select a room
+nightstand room <0-9>  # 0 returns to Reading, 1–9 select a room
 nightstand read <article-id> [passage-id]
 nightstand skill install   # teaches Claude these commands
 ```

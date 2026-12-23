@@ -11,7 +11,10 @@
   "Kept, with your note.": "メモを添えて残しました。",
   "Next and previous paragraph": "次・前の段落",
   "Next and previous piece": "次・前の文章",
-  "Nightstand": "ナイトスタンド",
+  "Reading": "読書",
+  "Reading now": "読書中",
+  "Up next": "次に読む",
+  "%1 min left": "残り%1分",
   "Search": "検索",
   "Noeis could not be reached. Check your connection and try again.": "Noeisに接続できませんでした。接続を確認して、もう一度お試しください。",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeisはこのファイルを受け取りませんでした。ここで残したものはこの端末に残ります。",
@@ -31,7 +34,7 @@
   "These keys": "キー一覧",
   "The skill could not be written to %1.": "スキルを%1に書き込めませんでした。",
   "Untitled": "無題",
-  "Your nightstand is empty. A link saved from the Noeis panel waits here.": "ナイトスタンドは空です。Noeisパネルから保存したリンクがここに届きます。",
+  "Your reading list is empty. Choose an article in your Inbox.": "読書リストは空です。受信箱から記事を選んでください。",
   "Books and documents": "本と文書",
   "%n waiting to sync": {
     "other": "同期待ち %n 件"

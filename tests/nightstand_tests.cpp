@@ -83,14 +83,14 @@ private slots:
             QCOMPARE(Model::httpsOr(url, Model::Api), Model::Api);
     }
 
-    void nightstandRowsAndProblems() {
-        const auto rows = Model::nightstandRows({{"items", QJsonArray{
+    void readingRowsAndProblems() {
+        const auto rows = Model::readingRows({{"items", QJsonArray{
             QJsonObject{{"_id", "a1"}, {"title", "The slow web"}, {"siteName", "Stratechery"}, {"minutes", 40}},
             QJsonObject{{"_id", "a2"}, {"title", ""}, {"author", "Robin Sloan"}, {"minutes", 6}}}}});
         QCOMPARE(rows.size(), 2);
         QCOMPARE(rows[1].title, QString("Untitled"));
         QCOMPARE(rows[1].detail, QString("Robin Sloan"));
-        QVERIFY(Model::nightstandRows({}).isEmpty());
+        QVERIFY(Model::readingRows({}).isEmpty());
         QVERIFY(Model::problem(0).contains("could not be reached"));
         QVERIFY(Model::problem(401).contains("Connect from the Noeis mark"));
         QCOMPARE(Model::problem(500, {{"error", "Failed."}}), QString("Failed."));
@@ -292,10 +292,43 @@ private slots:
     }
 
     // ---- The window's work, end to end against a fake Noeis.
+    void readingOrderAndRooms() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{
+            QJsonObject{{"_id", "a1"}, {"section", "reading"}, {"title", "Essay"}, {"author", "Jane"}, {"ratio", 0.3}},
+            QJsonObject{{"_id", "w1"}, {"section", "next"}, {"kind", "writer"}},
+            QJsonObject{{"_id", "b1"}, {"section", "next"}, {"kind", "book"}}}}}};
+        noeis.answers["GET /articles/a1"] = {200, article("Essay", Essay)};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        QSignalSpy visits(&reader, &Reader::visit);
+        reader.start();
+        QTRY_COMPARE(reader.rows().size(), 3);
+        QCOMPARE(reader.rows()[0].toMap()["detail"].toString(), QString("Reading now  ·  Jane"));
+        QVERIFY(reader.rows()[0].toMap()["started"].toBool());
+        reader.select(1);
+        reader.select(2);
+        QCOMPARE(visits.size(), 2);
+        QCOMPARE(visits[0][0].toString(), QString("/library/writers/w1?open=next"));
+        QCOMPARE(visits[1][0].toString(), QString("/books/b1"));
+        QCOMPARE(noeis.count("GET", "/articles/a1"), 1);
+        QCOMPARE(noeis.count("GET", "/articles/w1"), 0);
+        QCOMPARE(noeis.count("GET", "/articles/b1"), 0);
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{
+            QJsonObject{{"_id", "b1"}, {"section", "reading"}, {"kind", "book"}},
+            QJsonObject{{"_id", "a1"}, {"section", "next"}, {"title", "Essay"}}}}}};
+        reader.refreshReading();
+        QTRY_COMPARE(reader.index(), 1);
+        QCOMPARE(reader.rows().size(), 2);
+        QCOMPARE(reader.rows()[0].toMap()["id"].toString(), QString("b1"));
+        QCOMPARE(reader.path(), Model::articlePath("a1"));
+    }
+
     void readingResumesAndKeeps() {
         QTemporaryDir dir;
         FakeNoeis noeis;
-        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{
             QJsonObject{{"_id", "a1"}, {"title", "On Patience"}, {"minutes", 6}},
             QJsonObject{{"_id", "a2"}, {"title", "Another"}, {"minutes", 9}}}}}};
         noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
@@ -311,7 +344,7 @@ private slots:
         reader.start();
         QTRY_COMPARE(reader.title(), QString("On Patience"));
         QTRY_COMPARE(reader.cursor(), 1);                        // where the web stopped
-        QTRY_COMPARE(reader.kept(), QVariantList({0}));              // a passage already kept
+        QTRY_COMPARE(reader.kept(), QVariantList{QVariant(0)});              // a passage already kept
         QTRY_VERIFY(!library.cached("article:a2").isEmpty());    // tonight's reading, ahead of time
 
         reader.step(1);
@@ -346,7 +379,7 @@ private slots:
         QJsonObject argues = connection("argues", "wiki_page:w1", {{"type", "wiki_page"}, {"id", "w1"}, {"title", "Speed"}, {"quote", "Faster is better."}});
         argues["says"] = "Slow is better.";
         const QJsonObject answers = connection("answers", "question:q1", {{"type", "question"}, {"id", "q1"}, {"title", "Why wait?"}});
-        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{QJsonObject{{"_id", "a1"}, {"title", "On Patience"}}}}}};
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{QJsonObject{{"_id", "a1"}, {"title", "On Patience"}}}}}};
         noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay)};
         noeis.answers["GET /api/added/a1"] = {200, {{"added", QJsonArray{echo, argues, answers}}}};
         noeis.answers["PUT /api/articles/a1/reading-state"] = {200, {}};
@@ -417,7 +450,7 @@ private slots:
         Reader reader(&noeis, &library);
         reader.openPiece("a9", "h3");
         QTRY_COMPARE(reader.cursor(), 2);
-        QCOMPARE(reader.kept(), QVariantList({2}));
+        QCOMPARE(reader.kept(), QVariantList{QVariant(2)});
         QCOMPARE(noeis.count("GET", "/api/articles/a9/reading-state"), 0);
         reader.stopHere();
         QCOMPARE(noeis.count("PUT", "/api/articles/a9/reading-state"), 0);
@@ -426,7 +459,7 @@ private slots:
         offline.openPiece("a9", "h3");
         QCOMPARE(offline.cursor(), 2);
         QTRY_VERIFY(offline.line().startsWith("Offline"));
-        QCOMPARE(offline.kept(), QVariantList({2}));
+        QCOMPARE(offline.kept(), QVariantList{QVariant(2)});
         QCOMPARE(Noeis::decode("[]").value("items"), QJsonValue(QJsonArray()));
         QVERIFY(!Noeis::decode("[").contains("items"));
     }
@@ -465,7 +498,7 @@ private slots:
         Reader reader(&noeis, &library);
         reader.openPiece("a9", "h3");
         reader.step(1);
-        QTRY_COMPARE(reader.kept(), QVariantList({2}));
+        QTRY_COMPARE(reader.kept(), QVariantList{QVariant(2)});
         QCOMPARE(reader.cursor(), 1);
         reader.openPiece("a9");
         reader.step(1);
@@ -587,7 +620,7 @@ private slots:
         Noeis first;
         QVERIFY(first.connected());
         Library older(&first, dir.filePath(first.cacheScope()));
-        older.cache("nightstand", {{"title", "Private"}});
+        older.cache("reading", {{"title", "Private"}});
         QCOMPARE(Noeis().cacheScope(), first.cacheScope());
         write(Noeis::sessionPath(), R"({"token":"second"})");
         Noeis second;
@@ -595,7 +628,7 @@ private slots:
         QVERIFY(!first.connected());
         QVERIFY(first.cacheScope() != second.cacheScope());
         Library newer(&second, dir.filePath(second.cacheScope()));
-        QVERIFY(newer.cached("nightstand").isEmpty());
+        QVERIFY(newer.cached("reading").isEmpty());
         older.keep("a1", "a1", {{"text", "Keep here"}});
         QCOMPARE(older.waiting(), 1);
         QCOMPARE(newer.waiting(), 0);
@@ -610,7 +643,7 @@ private slots:
         noeis.signedIn = false;
         Library library(&noeis, dir.path());
         Reader reader(&noeis, &library);
-        library.cache("nightstand", {{"items", QJsonArray{QJsonObject{{"_id", "old"}, {"title", "Old"}}}}});
+        library.cache("reading", {{"items", QJsonArray{QJsonObject{{"_id", "old"}, {"title", "Old"}}}}});
         reader.start();
         reader.openPiece("old");
         QVERIFY(reader.rows().isEmpty());
@@ -639,7 +672,7 @@ private slots:
     void commandsAnswerInJson() {
         QTemporaryDir dir;
         FakeNoeis noeis;
-        noeis.answers["GET /api/library/collection?scope=later&limit=40"] = {200, {{"items", QJsonArray{
+        noeis.answers["GET /api/library/reading/desktop"] = {200, {{"items", QJsonArray{
             QJsonObject{{"_id", "a1"}, {"title", "On Patience"}, {"minutes", 6}}}}}};
         noeis.answers["POST /articles/a1/highlights"] = {200, {}};
         Library library(&noeis, dir.path());

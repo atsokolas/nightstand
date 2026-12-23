@@ -14,6 +14,7 @@
 
 namespace Model {
 
+inline const QString ReadingPath = QStringLiteral("/api/library/reading/desktop");
 inline const QString App = QStringLiteral("https://www.noeis.io");
 inline const QString Api = QStringLiteral("https://note-taker-3-unrg.onrender.com");
 
@@ -49,6 +50,8 @@ struct Piece {
 struct Row {
     QString id, title, detail;
     int minutes = 0;
+    QString webPath;
+    bool started = false;
     QVariantMap toMap() const;
 };
 
@@ -59,7 +62,7 @@ QString clip(const QString &text, int length);
 Blocks blocksOf(const QString &html);
 Blocks capped(Blocks blocks);
 Piece pieceFrom(const QJsonObject &article);
-QList<Row> nightstandRows(const QJsonObject &reply);
+QList<Row> readingRows(const QJsonObject &reply);
 QString articlePath(const QString &id);
 // What a piece added to what you keep, as the window shows it and where each
 // opens on noeis.io.

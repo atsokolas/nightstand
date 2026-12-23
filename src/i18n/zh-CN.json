@@ -11,7 +11,10 @@
   "Kept, with your note.": "已保留，附上你的笔记。",
   "Next and previous paragraph": "下一段和上一段",
   "Next and previous piece": "下一篇和上一篇",
-  "Nightstand": "床头柜",
+  "Reading": "阅读",
+  "Reading now": "正在阅读",
+  "Up next": "接下来读",
+  "%1 min left": "还需 %1 分钟",
   "Search": "搜索",
   "Noeis could not be reached. Check your connection and try again.": "无法连接 Noeis。请检查网络后重试。",
   "Noeis did not take this file in. What you keep from it stays here.": "Noeis 没有收下这个文件。你从中保留的内容会留在这里。",
@@ -31,7 +34,7 @@
   "These keys": "这些按键",
   "The skill could not be written to %1.": "无法将技能写入 %1。",
   "Untitled": "无标题",
-  "Your nightstand is empty. A link saved from the Noeis panel waits here.": "你的床头柜是空的。从 Noeis 面板保存的链接会在这里等你。",
+  "Your reading list is empty. Choose an article in your Inbox.": "阅读列表为空。请从收件箱选择一篇文章。",
   "Books and documents": "书籍和文档",
   "%n waiting to sync": {
     "other": "%n 项等待同步"

@@ -1,6 +1,6 @@
 ---
 name: nightstand
-description: Read what waits on the user's Noeis nightstand and keep passages from it, through the nightstand command on their Omarchy desktop. Use when asked what to read next, or to keep a passage or note from a piece in their Noeis Library.
+description: Read what waits on the user's Noeis reading list and keep passages from it, through the nightstand command on their Omarchy desktop. Use when asked what to read next, or to keep a passage or note from a piece in their Noeis Library.
 ---
 
 # nightstand
@@ -11,7 +11,7 @@ says to connect, ask them to connect there. Nothing here needs a display.
 
 | Command | What it does |
 |---|---|
-| `nightstand next --json` | The piece on top of the nightstand: `{"id","title","detail","minutes","url"}`, or `null` when nothing waits |
+| `nightstand next --json` | The first item in Reading now or Up next: `{"id","title","detail","minutes","url"}`, or `null` when nothing waits |
 | `nightstand keep <id> --text "…" [--note "…"] [--page N] --json` | Keeps a passage from that piece, with a note beside it if given; `{"status":"kept"}`, or `"queued"` when Noeis cannot be reached and it will be sent later |
 | `nightstand read <id>` | Opens that piece in the reading window |
 | `nightstand open [file]` | Opens the reading window, with an EPUB, PDF or Markdown file if one is named |

@@ -5,7 +5,7 @@ import QtQuick.Controls.Material
 import QtCore
 
 // The bar, and under it a room of noeis.io or the reading window: your
-// nightstand on the left, the piece on the right, in the theme's page and ink,
+// Reading on the left, the piece on the right, in the theme's page and ink,
 // and what it added after the last paragraph. The keyboard does the reading.
 ApplicationWindow {
     id: win
@@ -23,10 +23,10 @@ ApplicationWindow {
     Material.background: theme.background
     Material.roundedScale: theme.radius
 
-    // The nightstand, read here, then noeis.io's rooms and pages, by their
+    // Reading, here, then noeis.io's rooms and pages, by their
     // names and addresses there.
     readonly property list<var> places: [
-        { name: qsTr("Nightstand"), path: "" },
+        { name: qsTr("Reading"), path: "" },
         { name: "Home", path: "/" },
         { name: "Library", path: "/library" },
         { name: "Books", path: "/books" },
@@ -69,6 +69,7 @@ ApplicationWindow {
         place = number
         if (!number) {
             reader.readWall()
+            reader.refreshReading()
             return bar.forceActiveFocus()
         }
         room.active = true
@@ -99,7 +100,7 @@ ApplicationWindow {
         ["f", qsTr("Book or desktop typeface")],
         ["Ctrl+O", qsTr("Open a book or document")],
         ["1–" + rooms, places.slice(1, rooms + 1).map(one => one.name).join(", ")],
-        ["Ctrl+0", qsTr("Nightstand")],
+        ["Ctrl+0", qsTr("Reading")],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]
@@ -172,6 +173,7 @@ ApplicationWindow {
 
     Connections {
         target: reader
+        function onVisit(path) { win.visit(win.placeOf(path) || 2, path) }
         function onCursorChanged() { Qt.callLater(win.reveal) }
     }
 
@@ -240,10 +242,13 @@ ApplicationWindow {
             width: win.wide ? 260 : 0
             spacing: 4
 
-            Repeater {
+            ListView {
+                width: parent.width
+                height: Math.max(0, list.parent.height - 3 * win.gutter)
+                clip: true
+                currentIndex: reader.index
                 model: reader.rows
-
-                Rectangle {
+                delegate: Rectangle {
                     id: row
                     required property var modelData
                     required property int index
@@ -271,7 +276,7 @@ ApplicationWindow {
                         Label {
                             width: parent.width
                             visible: text !== ""
-                            text: [row.modelData.detail, row.modelData.minutes ? qsTr("%1 min").arg(row.modelData.minutes) : ""]
+                            text: [row.modelData.detail, row.modelData.minutes ? (row.modelData.started ? qsTr("%1 min left") : qsTr("%1 min")).arg(row.modelData.minutes) : ""]
                                 .filter(part => part).join("  ·  ")
                             textFormat: Text.PlainText
                             elide: Text.ElideRight

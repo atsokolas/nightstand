@@ -102,23 +102,32 @@ static QString firstOf(const QJsonObject &object, std::initializer_list<const ch
 
 Piece pieceFrom(const QJsonObject &article) {
     const QString title = firstOf(article, {"title"});
-    return {title.isEmpty() ? tr("Untitled") : title, firstOf(article, {"siteName", "author"}),
+    return {title.isEmpty() ? tr("Untitled") : title, firstOf(article, {"author", "siteName"}),
             blocksOf(article.value("content").toString())};
 }
 
-QList<Row> nightstandRows(const QJsonObject &reply) {
+QList<Row> readingRows(const QJsonObject &reply) {
     QList<Row> rows;
     for (const auto &value : reply.value("items").toArray()) {
         const QJsonObject item = value.toObject();
         const QString title = firstOf(item, {"title"});
-        rows.append({item.value("_id").toString(), title.isEmpty() ? tr("Untitled") : title,
-                     firstOf(item, {"siteName", "author"}), item.value("minutes").toInt()});
+        const QString id = item.value("_id").toString();
+        const QString kind = item.value("kind").toString();
+        const QString section = item.value("section").toString();
+        const QString label = section == "reading" ? tr("Reading now") : section == "next" ? tr("Up next") : QString();
+        const QString author = firstOf(item, {"author", "siteName"});
+        const QString detail = label.isEmpty() ? author : author.isEmpty() ? label : label + "  ·  " + author;
+        const QString key = QString::fromUtf8(QUrl::toPercentEncoding(id));
+        const QString path = kind == "writer" ? "/library/writers/" + key + "?open=next"
+                           : kind == "book" ? "/books/" + key : QString();
+        rows.append({id, title.isEmpty() ? tr("Untitled") : title, detail, item.value("minutes").toInt(),
+                     path, item.value("ratio").toDouble() > 0});
     }
     return rows;
 }
 
 QVariantMap Row::toMap() const {
-    return {{"id", id}, {"title", title}, {"detail", detail}, {"minutes", minutes}};
+    return {{"id", id}, {"title", title}, {"detail", detail}, {"minutes", minutes}, {"started", started}};
 }
 
 QString articlePath(const QString &id) {
