@@ -163,12 +163,11 @@ int main(int argc, char *argv[]) {
                 QMetaObject::invokeMethod(window, "visit", Q_ARG(QVariant, number.toInt()), Q_ARG(QVariant, QString()));
             return;
         }
+        // A piece opens in its room, and a file from here in the window's own reader.
+        if (asked.first().startsWith(Instance::Piece))
+            return emit reader.visit(Model::articlePath(asked.first().mid(Instance::Piece.size()).section('/', 0, 0), asked.first().section('/', 1)));
         window->setProperty("place", 0);
-        for (const auto &one : asked)
-            if (one.startsWith(Instance::Piece))
-                reader.openPiece(one.mid(Instance::Piece.size()).section('/', 0, 0), one.section('/', 1));
-            else
-                reader.openFile(one);
+        for (const auto &one : asked) reader.openFile(one);
     };
     QObject::connect(&reader, &Reader::notingChanged, &app, [&] {
         if (!reader.noting() && !pending.isEmpty()) {

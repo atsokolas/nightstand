@@ -463,6 +463,26 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // From the list, a piece of Noeis's opens in its room and a file of yours here.
+    void theListOpensPiecesInTheirRoom() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.online = false;
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        QSignalSpy visits(&reader, &Reader::visit);
+        write(dir.path() + "/mine.md", "One.\n\nTwo.\n");
+        reader.openPiece("a1");
+        reader.openFile(dir.path() + "/mine.md");
+        QCOMPARE(reader.index(), 0);
+        reader.open(1);
+        QCOMPARE(visits.size(), 1);
+        QCOMPARE(visits[0][0].toString(), Model::articlePath("a1"));
+        QCOMPARE(reader.index(), 0);
+        reader.open(0);
+        QCOMPARE(visits.size(), 1);
+    }
+
     // A copy that is still the piece is not drawn over itself, nor written again.
     void anUnchangedPieceIsShownOnce() {
         QTemporaryDir dir;

@@ -73,6 +73,8 @@ public:
     // The desktop's file chooser, for a book to open.
     Q_INVOKABLE void choose();
     Q_INVOKABLE void select(int index, const QString &passage = {});
+    // A piece of Noeis's in its room, and a file of yours here.
+    Q_INVOKABLE void open(int index);
     Q_INVOKABLE void step(int by);
     // The paragraph you are reading now, by key or by scrolling to it.
     Q_INVOKABLE void moveTo(int cursor);

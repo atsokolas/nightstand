@@ -76,7 +76,7 @@ Blocks capped(Blocks blocks);
 QString marked(const Block &block, const QList<Span> &kept);
 Piece pieceFrom(const QJsonObject &article);
 QList<Row> readingRows(const QJsonObject &reply);
-QString articlePath(const QString &id);
+QString articlePath(const QString &id, const QString &passage = {});
 // What a piece added to what you keep, as the window shows it and where each
 // opens on noeis.io.
 QVariantList connections(const QJsonArray &added);

@@ -283,8 +283,9 @@ QVariantMap Row::toMap() const {
     return {{"id", id}, {"title", title}, {"detail", detail}, {"minutes", minutes}, {"started", started}};
 }
 
-QString articlePath(const QString &id) {
-    return "/library?articleId=" + QString::fromUtf8(QUrl::toPercentEncoding(id));
+QString articlePath(const QString &id, const QString &passage) {
+    return "/library?articleId=" + QString::fromUtf8(QUrl::toPercentEncoding(id))
+         + (passage.isEmpty() ? QString() : "&highlightId=" + QString::fromUtf8(QUrl::toPercentEncoding(passage)));
 }
 
 QVariantList connections(const QJsonArray &added) {
@@ -309,7 +310,7 @@ QString connectionPath(const QJsonObject &connection) {
     const QString type = to.value("type").toString(), id = QString::fromUtf8(QUrl::toPercentEncoding(to.value("id").toString()));
     if (type == "question") return "/think?tab=questions&questionId=" + id;
     if (type == "wiki_page") return "/wiki/workspace?page=" + id;
-    return articlePath(to.value("articleId").toString()) + "&highlightId=" + id;
+    return articlePath(to.value("articleId").toString(), to.value("id").toString());
 }
 
 QString importedArticle(const QJsonObject &reply) {

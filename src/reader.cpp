@@ -291,6 +291,12 @@ void Reader::select(int index, const QString &passage) {
     load();
 }
 
+void Reader::open(int index) {
+    const Entry entry = entries().value(index);
+    if (entry.file.isEmpty() && !entry.article.isEmpty()) emit visit(Model::articlePath(entry.article));
+    else select(index);
+}
+
 void Reader::load() {
     const Entry *entry = current();
     if (!entry) return;

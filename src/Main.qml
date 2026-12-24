@@ -76,7 +76,7 @@ ApplicationWindow {
         if (reader.noting) return note.forceActiveFocus()
         reader.stopHere()
         help = false
-        const back = reading && number === here && !path && room.item && !room.item.failed
+        const back = reading && number === here && !path && room.item && !room.item.lost
         place = number
         if (!number) return
         room.active = true
@@ -272,14 +272,12 @@ ApplicationWindow {
     Connections {
         target: room.item
         function onUrlChanged() { if (!win.reading) win.place = win.here }
-        // A piece opened in a room is read here, and the room stays where it was.
-        function onOpened(article, passage) {
-            if (!reader.openPiece(article, passage)) return
+        // Without the network there is still what waits, kept here, and the piece
+        // that was asked for if this desktop has read it before.
+        function onFailed(article, passage) {
             win.place = 0
-            room.item.back()
+            if (article) reader.openPiece(article, passage)
         }
-        // Without the network there is still what waits, kept here.
-        function onFailedChanged() { if (room.item.failed) win.place = 0 }
     }
 
     Item {
@@ -348,7 +346,7 @@ ApplicationWindow {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         enabled: !win.noting
-                        onClicked: reader.select(row.index)
+                        onClicked: reader.open(row.index)
                     }
                 }
             }

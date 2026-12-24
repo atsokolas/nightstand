@@ -10,44 +10,47 @@ WebEngineView {
     readonly property bool arrived: here(url)
     // The page leaves its plain wall clear, for the window to paint your background behind it.
     property bool clear: false
+    // Behind a book, a room rests as you left it, unless it is still at something,
+    // such as playing sound.
+    lifecycleState: recommendedState === WebEngineView.LifecycleState.Active ? recommendedState : WebEngineView.LifecycleState.Frozen
     backgroundColor: clear ? "transparent" : theme.background
 
     function here(address) { return (address + "/").startsWith(site + "/") }
     function outside(address) { if (/^(https?|mailto):/.test(address)) Qt.openUrlExternally(address) }
 
-    // A piece's page is read in the window's own reader, unless it was asked for
-    // here by name.
-    signal opened(string article, string passage)
-    property string asked: ""
-    function named(address, name) { return (new RegExp("/library\\?(?:[^#]*&)?" + name + "=([0-9a-f]{24})").exec(address) || ["", ""])[1] }
-    onUrlChanged: {
-        const article = named(String(url), "articleId")
-        if (!article) asked = ""
-        else if (article !== asked) opened(article, named(String(url), "highlightId"))
+    // noeis.io could not be reached, for a piece if it was one that was asked for.
+    signal failed(string article, string passage)
+    property bool lost: false
+    function lose() {
+        lost = true
+        const named = name => (new RegExp("/library\\?(?:[^#]*&)?" + name + "=([0-9a-f]{24})").exec(String(url)) || ["", ""])[1]
+        failed(named("articleId"), named("highlightId"))
     }
-
-    // noeis.io could not be reached.
-    property bool failed: false
     onLoadingChanged: info => {
         if (info.status === WebEngineView.LoadSucceededStatus) {
-            failed = false
+            lost = false
             light()
         }
-        else if (info.status === WebEngineView.LoadFailedStatus && info.errorDomain === WebEngineView.ConnectionErrorDomain) failed = true
+        else if (info.status === WebEngineView.LoadFailedStatus && info.errorDomain === WebEngineView.ConnectionErrorDomain) lose()
+    }
+    // The site, once here, turns its own pages, so it is asked whether it still can.
+    onUrlChanged: if (visible && !loading && !lost) runJavaScript("navigator.onLine", online => { if (online === false) lose() })
+
+    // What changed outside while it rested, it wears when it wakes.
+    onLifecycleStateChanged: if (lifecycleState === WebEngineView.LifecycleState.Active) {
+        colour()
+        light()
     }
 
     // Another room without loading the site again, once it is here.
     function go(path) {
-        asked = named(path, "articleId")
-        if (arrived && !loading && !failed)
+        if (arrived && !loading && !lost)
             runJavaScript("history.pushState({}, '', " + JSON.stringify(path) + "); dispatchEvent(new PopStateEvent('popstate', {state: history.state}))")
         else {
-            failed = false
+            lost = false
             url = site + path + (path.includes("#") ? "" : "#" + theme.fragment)
         }
     }
-    // The page's own way back: the view's skips a step nobody clicked for.
-    function back() { runJavaScript("history.back()") }
     function search() { runJavaScript("document.querySelector('.topbar__search-trigger, .topbar [aria-label=\"Open command palette\"]')?.click()") }
 
     // The page's sky, if one hangs there, is the sky outside too, and stays so:
@@ -64,14 +67,16 @@ WebEngineView {
 
     Connections {
         target: theme
-        function onChanged() {
-            view.runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => /^[0-9a-f]{6}$/i.test(hex) && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
-        }
+        function onChanged() { view.colour() }
+    }
+    function colour() {
+        runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => /^[0-9a-f]{6}$/i.test(hex) && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
     }
 
     WebEngineProfilePrototype { id: kept; storageName: "noeis" }
     Component.onCompleted: profile = kept.instance()  // not there to be had any sooner
     settings.javascriptCanAccessClipboard: true
+    settings.scrollAnimatorEnabled: true
 
     // What noeis.io's bar says in passing, its work under way and Think's focus,
     // still shows, over the page's corner.

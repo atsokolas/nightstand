@@ -14,9 +14,10 @@ Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
 sign out there and the window closes. Reopen it for the new connection.
 
-- **It opens on Home.** Open a piece in any room and it is read here, in the
-  window's own reader; Esc goes back to the room as you left it. When noeis.io
-  cannot be reached, what waits is still here to read.
+- **It opens on Home.** A piece opens in noeis.io's own reader, with all it
+  has. Books and documents from this desktop open in the window's own reader,
+  and so does a piece when noeis.io cannot be reached; Esc goes back to the room
+  as you left it. `Ctrl+0` turns to that reader at any time.
 - **Every room.** Home, Library, Books, Think, Wiki, Editions, Judgment, Museum and
   Work open in this window, from the bar or by number. They are noeis.io itself:
   sign in once, the first time one is opened. That sign-in is this app's own;
