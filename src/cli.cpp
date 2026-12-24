@@ -1,5 +1,7 @@
 #include "cli.h"
+#include "evening.h"
 #include "model.h"
+#include "recall.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -14,9 +16,10 @@
 
 namespace Cli {
 
-static const QStringList Commands{"next", "keep", "skill"};
-
-bool handles(const QString &command) { return Commands.contains(command); }
+bool handles(const QStringList &arguments) {
+    static const QStringList commands{"next", "keep", "gather", "skill"};
+    return commands.contains(arguments.value(0)) || (arguments.value(0) == "recall" && arguments.contains("--json"));
+}
 
 static QString tr(const char *text) { return QCoreApplication::translate("Cli", text); }
 
@@ -73,25 +76,45 @@ static int keep(const QCommandLineParser &parser, bool asJson, Library &library,
     if (parser.isSet("note")) passage["note"] = parser.value("note").trimmed().left(Model::BlockChars);
     if (const int page = parser.value("page").toInt(); page > 0) passage["page"] = page;
 
-    int stuck = -1;
     QJsonObject refused;
-    QEventLoop loop;
-    QObject::connect(&library, &Library::stuck, &loop, [&](int status, const QJsonObject &reply) {
-        stuck = status;
-        refused = reply;
-        loop.quit();
-    });
-    QObject::connect(&library, &Library::waitingChanged, &loop, [&] { if (!library.waiting()) loop.quit(); });
     library.keep(article, article, passage);
-    // A transport that answers at once has already answered; Noeis's own
-    // deadline ends the wait otherwise.
-    if (library.waiting() && stuck < 0) loop.exec();
+    const int stuck = library.settle(&refused);
 
     if (stuck > 0)
         return fail(err, Model::problem(stuck, refused));
     const QString state = stuck == 0 ? "queued" : "kept";
     if (asJson) json(out, QJsonObject{{"status", state}});
     else out << (stuck == 0 ? tr("Kept here. It goes to Noeis once Noeis can be reached.") : tr("Kept.")) << "\n";
+    return 0;
+}
+
+// Answered from the copy kept here, however old, since the window and what you
+// keep renew it; only the first time, or after a day, is Noeis waited for.
+static int recall(const QString &words, Transport &transport, Library &library, QTextStream &out, QTextStream &err) {
+    if (words.isEmpty()) return fail(err, QStringLiteral("Usage: nightstand recall --json <words>"));
+    constexpr int StaleSecs = 24 * 60 * 60;
+    Recall recall(&transport, &library);
+    if (library.age(Library::Passages) > StaleSecs) recall.renew();
+    recall.ask(words);
+    QJsonArray passages;
+    for (const auto &found : recall.found()) {
+        QJsonObject passage = QJsonObject::fromVariantMap(found.toMap());
+        passage["url"] = Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + Model::articlePath(passage.value("article").toString(), passage.value("id").toString());
+        passages.append(passage);
+    }
+    if (!recall.ready()) return fail(err, Model::problem(0));
+    json(out, QJsonObject{{"passages", passages}});
+    return 0;
+}
+
+// Tonight's five minutes, made ready ahead of time, with the line that offers them.
+static int gather(Transport &transport, Library &library, QTextStream &out) {
+    Recall recall(&transport, &library);
+    recall.renew();
+    Evening evening(&library);
+    evening.gather(transport, recall);
+    if (evening.card().isEmpty()) return 1;
+    out << tr("Five minutes with what you keep") << "\n";
     return 0;
 }
 
@@ -122,8 +145,10 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
     if (!transport.connected())
         return fail(err, tr("Connect from the Noeis mark on the bar first."));
     if (command == "next") return next(asJson, transport, library, out, err);
+    if (command == "recall") return recall(positional.mid(1).join(' '), transport, library, out, err);
+    if (command == "gather") return gather(transport, library, out);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage]] | next | keep | skill install"));
+    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | skill install"));
 }
 
 }

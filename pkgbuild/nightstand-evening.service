@@ -1,0 +1,7 @@
+[Unit]
+Description=Five minutes with what you keep in Noeis
+
+# Nothing gathered is nothing said.
+[Service]
+Type=oneshot
+ExecStart=bash -c 'said=$$(nightstand gather) || exit 0; omarchy-notification-send --app-name Noeis "$$said" --exec nightstand evening'

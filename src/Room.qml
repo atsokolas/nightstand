@@ -51,6 +51,9 @@ WebEngineView {
         light()
     }
 
+    // Where it is, as the site names it.
+    readonly property string path: arrived ? String(url).slice(site.length).replace(/#.*/, "") : ""
+
     // Another room without loading the site again, once it is here.
     function go(path) {
         if (arrived && !loading && !lost)
@@ -82,8 +85,10 @@ WebEngineView {
         runJavaScript("new URLSearchParams(" + JSON.stringify(theme.fragment) + ").forEach((hex, name) => /^[0-9a-f]{6}$/i.test(hex) && document.documentElement.style.setProperty('--omarchy-' + name, '#' + hex))")
     }
 
+    // The sign-in, another room's when there is one.
+    property WebEngineProfile shared
     WebEngineProfilePrototype { id: kept; storageName: "noeis" }
-    Component.onCompleted: profile = kept.instance()  // not there to be had any sooner
+    Component.onCompleted: profile = shared || kept.instance()  // not there to be had any sooner
     settings.javascriptCanAccessClipboard: true
     settings.scrollAnimatorEnabled: true
 

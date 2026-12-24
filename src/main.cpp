@@ -3,6 +3,9 @@
 
 #include <malloc.h>
 #include <QClipboard>
+#include <QEventLoop>
+#include <QJsonDocument>
+#include <memory>
 #include <QProcess>
 #include <QGuiApplication>
 #include <QIcon>
@@ -23,6 +26,7 @@
 #include <QtWebEngineQuick/qtwebenginequickglobal.h>
 
 #include "cli.h"
+#include "evening.h"
 #include "instance.h"
 #include "library.h"
 #include "model.h"
@@ -55,9 +59,15 @@ protected:
     }
 };
 
-// What Recall's window has done for it as it closes.
+// What a small window has done for it, and then it closes.
 class Hands : public QObject {
     Q_OBJECT
+
+public:
+    Hands(QQuickWindow *window, Library *library, const QString &from) : QObject(window), m_window(window), m_library(library) {
+        // Whose words these are, asked before this window is the one in front.
+        if (!from.isEmpty()) m_from.start(from, {"activewindow", "-j"});
+    }
 
 public slots:
     // Onto the clipboard, where it stays, then into the window you came from,
@@ -69,46 +79,67 @@ public slots:
         copy.closeWriteChannel();
         copy.waitForFinished(1000);
         QProcess::startDetached("sh", {"-c", "sleep 0.15; hyprctl dispatch o.universal_paste"});
-        QCoreApplication::quit();
+        m_window->close();
+    }
+    void keep(const QString &text, const QString &note) {
+        m_from.waitForFinished(500);
+        m_library->jot(text, note.trimmed(), Model::shownIn(QJsonDocument::fromJson(m_from.readAllStandardOutput()).object()));
+        m_window->close();
     }
     void open(const QString &article, const QString &passage) {
         if (!Instance::handOff({Instance::Piece + article + '/' + passage}))
             QProcess::startDetached(QCoreApplication::applicationFilePath(), {"read", article, passage});
-        QCoreApplication::quit();
+        m_window->close();
     }
+
+private:
+    QQuickWindow *m_window;
+    Library *m_library;
+    QProcess m_from;
 };
 
 struct PicturesFactory : QQmlNetworkAccessManagerFactory {
     QNetworkAccessManager *create(QObject *parent) override { return new Pictures(parent); }
 };
 
-// What you keep, over whatever you are doing. Its own short-lived process, so
-// it starts nothing of the reader's and holds nothing once it is closed.
-static int recallWindow(QGuiApplication &app, Transport &transport, Library &library, Theme &theme, const QString &words) {
-    Instance instance(Instance::defaultName("nightstand-recall"));
-    instance.listen();
-    Recall recall(&transport, &library);
-    QQmlApplicationEngine engine;
-    engine.rootContext()->setContextProperty("theme", &theme);
-    engine.rootContext()->setContextProperty("recall", &recall);
-    engine.load(QUrl("qrc:/Recall.qml"));
-    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
-    if (!window) return 1;
+// A window over whatever you are doing, its own short-lived process: it starts
+// nothing of the reader's, and once closed holds nothing, staying only to send
+// what you kept in it. The key that opened it puts it away.
+static int smallWindow(QGuiApplication &app, const QString &name, Transport &transport, Library &library, Theme &theme, const QString &words) {
+    {
+        Instance instance(Instance::defaultName("nightstand-" + name));
+        instance.listen();
+        const bool recalling = name == "recall";
+        std::unique_ptr<QObject> asked(recalling ? static_cast<QObject *>(new Recall(&transport, &library)) : new Evening(&library));
+        QQmlApplicationEngine engine;
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty(name, asked.get());
+        engine.load(QUrl(recalling ? "qrc:/Recall.qml" : "qrc:/Evening.qml"));
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+        if (!window) return 1;
+        QObject::connect(&instance, &Instance::asked, window, &QWindow::close);
 
-    // Wayland tells what is highlighted only to the window you are in.
-    const auto hear = [&, window] {
-        const QString heard = words.isEmpty() ? app.clipboard()->text(QClipboard::Selection).simplified().left(Model::AnchorChars) : words;
-        if (window->isActive() && !heard.isEmpty() && window->property("heard").toString().isEmpty()) window->setProperty("heard", heard);
-    };
-    QObject::connect(app.clipboard(), &QClipboard::selectionChanged, window, hear);
-    QObject::connect(window, &QWindow::activeChanged, window, hear);
-    // The key again puts it away.
-    QObject::connect(&instance, &Instance::asked, window, &QWindow::close);
+        Hands hands(window, &library, recalling ? "hyprctl" : "");
+        QObject::connect(window, SIGNAL(opened(QString, QString)), &hands, SLOT(open(QString, QString)));
+        if (recalling) {
+            // Wayland tells what is highlighted only to the window you are in.
+            const auto hear = [&, window] {
+                const QString heard = words.isEmpty() ? app.clipboard()->text(QClipboard::Selection).simplified().left(Model::BlockChars) : words;
+                if (window->isActive() && !heard.isEmpty() && window->property("heard").toString().isEmpty()) window->setProperty("heard", heard);
+            };
+            QObject::connect(app.clipboard(), &QClipboard::selectionChanged, window, hear);
+            QObject::connect(window, &QWindow::activeChanged, window, hear);
+            QObject::connect(window, SIGNAL(pasted(QString)), &hands, SLOT(paste(QString)));
+            QObject::connect(window, SIGNAL(kept(QString, QString)), &hands, SLOT(keep(QString, QString)));
+        }
 
-    Hands hands;
-    QObject::connect(window, SIGNAL(pasted(QString)), &hands, SLOT(paste(QString)));
-    QObject::connect(window, SIGNAL(opened(QString, QString)), &hands, SLOT(open(QString, QString)));
-    return app.exec();
+        app.setQuitOnLastWindowClosed(false);
+        QEventLoop open;
+        QObject::connect(window, &QWindow::visibleChanged, &open, [&](bool visible) { if (!visible) open.quit(); });
+        open.exec();
+    }
+    if (library.waiting()) library.settle();
+    return 0;
 }
 
 int main(int argc, char *argv[]) {
@@ -116,17 +147,17 @@ int main(int argc, char *argv[]) {
     mallopt(M_ARENA_MAX, 2);
 
     // The commands need no display, so they run wherever an agent does.
-    const bool headless = argc > 1 && Cli::handles(QString::fromLocal8Bit(argv[1]));
+    QStringList arguments(argv + 1, argv + argc);
+    const bool headless = Cli::handles(arguments);
     if (headless)
         qputenv("QT_QPA_PLATFORM", "offscreen");
 
     // `nightstand room <number>`, `nightstand open [file]`, the launcher's `nightstand %f`, or
     // `nightstand read <piece> [passage]`. A window already up takes them, and
     // this one leaves before it has started anything of its own.
-    QStringList arguments(argv + 1, argv + argc);
     const QString command = arguments.value(0);
-    const bool recalling = command == "recall";
-    if (command == "open" || command == "read" || command == "room" || command == "quiet" || recalling)
+    const bool small = command == "recall" || command == "evening";
+    if (command == "open" || command == "read" || command == "room" || command == Instance::Quiet || command == Instance::Desk || small)
         arguments.removeFirst();
     QStringList asked;
     if (command == "room") {
@@ -136,8 +167,8 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         asked.append(request);
-    } else if (command == "quiet") {
-        asked.append(Instance::Quiet);
+    } else if (command == Instance::Quiet || command == Instance::Desk) {
+        asked.append(command);
     } else if (arguments.isEmpty()) {
         asked.append(Instance::Room + "1");  // Home
     } else if (command == "read")
@@ -145,9 +176,10 @@ int main(int argc, char *argv[]) {
     else
         for (const auto &file : arguments)
             asked.append(QFileInfo(file).absoluteFilePath());
-    if (recalling) {
-        if (Instance::handOff({}, Instance::defaultName("nightstand-recall"))) return 0;
-    } else if (!headless) {
+    if (headless) {
+    } else if (small) {
+        if (Instance::handOff({}, Instance::defaultName("nightstand-" + command))) return 0;
+    } else {
         if (Instance::handOff(asked)) return 0;
         QtWebEngineQuick::initialize();
     }
@@ -172,7 +204,7 @@ int main(int argc, char *argv[]) {
 
     QQuickStyle::setStyle("Material");
     Theme theme;
-    if (recalling) return recallWindow(app, noeis, library, theme, arguments.join(' '));
+    if (small) return smallWindow(app, command, noeis, library, theme, arguments.join(' '));
 
     Instance instance;
     instance.listen();
@@ -241,6 +273,10 @@ int main(int argc, char *argv[]) {
         }
         if (asked.first() == Instance::Quiet) {
             QMetaObject::invokeMethod(window, "undisturbed");
+            return;
+        }
+        if (asked.first() == Instance::Desk) {
+            QMetaObject::invokeMethod(window, "sitDown");
             return;
         }
         // A piece opens in its room, and a file from here in the window's own reader.

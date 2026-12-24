@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QObject>
 #include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QTimer>
 
 // What this desktop holds of Noeis, in one SQLite file: the pieces it has read
@@ -22,7 +23,8 @@ public:
 
     static QString defaultDirectory();
 
-    // Copies, keyed "nightstand" or by a piece's key.
+    // Copies, keyed "nightstand" or by a piece's key; and every passage you keep.
+    inline static const QString Passages = QStringLiteral("passages");
     QJsonObject cached(const QString &key) const;
     void cache(const QString &key, const QJsonObject &value);
     // How many seconds ago a copy was made; one there is not is as old as can be.
@@ -34,6 +36,8 @@ public:
     void stop(const QString &key, const QString &article, const QJsonObject &place, int cursor);
     // A passage to keep; `article` may be empty while its file is uploading.
     void keep(const QString &key, const QString &article, const QJsonObject &passage);
+    // Words from any app, into the Library as a source of their own, kept there with why.
+    void jot(const QString &text, const QString &note, const QString &title);
     // A connection the piece made, inked or struck.
     void ink(const QString &article, const QJsonObject &connection);
     void strike(const QString &article, const QJsonObject &connection);
@@ -43,6 +47,8 @@ public:
 
     int waiting() const;
     void flush();
+    // Waits until all of it is sent, or something stops it: that status, or -1.
+    int settle(QJsonObject *refused = nullptr);
 
 signals:
     void waitingChanged();
@@ -50,6 +56,8 @@ signals:
     void stuck(int status, const QJsonObject &reply);
 
 private:
+    // The oldest that can be sent; what waits for its source to be named cannot.
+    QSqlQuery oldest() const;
     void enqueue(const QString &kind, const QString &key, const QString &article, const QJsonObject &body);
 
     Transport *m_transport;

@@ -69,6 +69,8 @@ struct Row {
 
 QString httpsOr(const QString &value, const QString &fallback);
 QString clip(const QString &text, int length);
+// What a window shows, by its title without the name of its app.
+QString shownIn(const QJsonObject &window);
 // The words of a text, once each and in order, cut to their first letters so
 // that invest, investor and investing are one.
 constexpr int StemChars = 6;

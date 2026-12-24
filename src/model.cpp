@@ -50,6 +50,13 @@ QString clip(const QString &text, int length) {
     return flat.size() > length ? flat.left(length).remove(partial) + "…" : flat;
 }
 
+QString shownIn(const QJsonObject &window) {
+    static const QRegularExpression last("\\s+[-–—|]\\s+(?!.*\\s[-–—|]\\s)(.+)$");
+    const QString title = clip(window.value("title").toString(), TitleChars), app = window.value("class").toString().section('.', -1);
+    const auto tail = last.match(title);
+    return tail.hasMatch() && !app.isEmpty() && tail.captured(1).contains(app, Qt::CaseInsensitive) ? title.left(tail.capturedStart()) : title;
+}
+
 QStringList stems(const QString &text) {
     QStringList stems;
     QSet<QString> seen;

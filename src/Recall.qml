@@ -1,32 +1,14 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Controls.Material
 
 // What you keep, over whatever you are doing: ask, choose, and it is pasted
-// where you were, with its source. Its size is fixed, so Hyprland floats it.
-ApplicationWindow {
+// where you were, with its source; or keep the words you highlighted, and why.
+Small {
     id: win
     // The words highlighted in the app you came from.
     property string heard: ""
     signal pasted(string quote)
-    signal opened(string article, string passage)
-
-    title: "Noeis"
-    width: 720
-    height: 520
-    minimumWidth: width
-    maximumWidth: width
-    minimumHeight: height
-    maximumHeight: height
-    visible: true
-    color: theme.background
-    Material.theme: Material.Dark
-    Material.accent: theme.accent
-    Material.foreground: theme.foreground
-    Material.background: theme.background
-    Material.roundedScale: theme.radius
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-    LayoutMirroring.childrenInherit: true
+    signal kept(string text, string note)
 
     onHeardChanged: if (!words.text) {
         words.text = heard
@@ -40,7 +22,7 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.margins: 16
         focus: true
-        placeholderText: qsTr("What do you keep about this?")
+        placeholderText: recall.desk || qsTr("What do you keep about this?")
         onTextChanged: {
             recall.ask(text)
             list.currentIndex = 0
@@ -61,7 +43,7 @@ ApplicationWindow {
     ListView {
         id: list
         anchors.top: words.bottom
-        anchors.bottom: keys.top
+        anchors.bottom: why.top
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: 16
@@ -115,9 +97,22 @@ ApplicationWindow {
     }
     Label {
         anchors.centerIn: list
-        visible: words.text !== "" && !list.count
+        visible: (words.text || recall.desk) && !list.count
         text: recall.ready ? qsTr("Nothing you keep says that.") : qsTr("Opening…")
         opacity: 0.62
+    }
+    TextField {
+        id: why
+        readonly property string keeping: win.heard || words.text.trim()
+        anchors.bottom: keys.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: 16
+        enabled: keeping.length > 2
+        placeholderText: "Tab  " + qsTr("Keep it with a note")
+        Keys.onEscapePressed: words.forceActiveFocus()
+        Keys.onReturnPressed: win.kept(keeping, text)
+        Keys.onEnterPressed: win.kept(keeping, text)
     }
     Label {
         id: keys

@@ -45,7 +45,7 @@ ApplicationWindow {
     property int place: 0
     readonly property bool reading: place === 0
     // The room you are in, or read from and go back to.
-    readonly property int here: room.item ? placeOf(String(room.item.url).slice(site.length)) || 1 : 1
+    readonly property int here: room.item ? placeOf(room.item.path) || 1 : 1
 
     // The wall you hang at noeis.io hangs here too, by noeis.io's rule for its
     // pictures (note-taker-ui/src/settings/backdrops.js): a painting at
@@ -83,6 +83,43 @@ ApplicationWindow {
         if (!back) room.item.go(path || places[number].path)
         room.item.forceActiveFocus()
     }
+
+    // ---- The desk: a question or a note held on the left, and what you read
+    //      beside it. Holding the page you are on, or, from anywhere else, the
+    //      one you held last.
+    function sitDown() {
+        if (desk.item) return desk.item.forceActiveFocus()
+        const last = reader.desk(), holding = !reading && /^\/(think|wiki)/.test(room.item?.path || "")
+        const path = holding ? room.item.path : last.path || "/think?tab=questions"
+        room.active = true
+        desk.setSource("Room.qml", { shared: room.item.profile })
+        desk.item.go(path)
+        // What you are reading stays; otherwise what was beside it, or the Library.
+        if (!within()) visit(2, path === last.path && last.beside || "/library")
+        desk.item.forceActiveFocus()
+    }
+    function standUp() {
+        if (!desk.item) return
+        reader.setDesk(desk.item.path, reading ? "" : room.item.path, false)
+        desk.source = ""
+        crossOver()
+    }
+    // To the other side of the desk.
+    function crossOver() {
+        if (desk.item && !desk.activeFocus) desk.item.forceActiveFocus()
+        else if (reading) bar.forceActiveFocus()
+        else room.item.forceActiveFocus()
+    }
+    Shortcut {
+        context: Qt.ApplicationShortcut
+        sequence: "Ctrl+\\"
+        onActivated: desk.item ? win.standUp() : win.sitDown()
+    }
+    Shortcut {
+        context: Qt.ApplicationShortcut
+        sequence: "F6"
+        onActivated: win.crossOver()
+    }
     onPlaceChanged: {
         if (place) return
         reader.readWall()
@@ -102,7 +139,7 @@ ApplicationWindow {
     readonly property real muted: 0.62
     // A kept passage is inked: the theme's selection, a shade nearer its accent.
     readonly property color ink: Qt.tint(theme.background, Qt.alpha(theme.accent, 0.28))
-    readonly property bool wide: width >= 760
+    readonly property bool wide: width - desk.width >= 760
     readonly property int gutter: 24
     readonly property var keys: [
         ["j  k", qsTr("Next and previous paragraph")],
@@ -116,6 +153,7 @@ ApplicationWindow {
         ["v", qsTr("Does this bear on a view you hold?")],
         ["o", qsTr("Open it on noeis.io")],
         ["F11", qsTr("Read undisturbed")],
+        ["Ctrl+\\", qsTr("Hold a page beside what you read")],
         ["+  −", qsTr("Larger and smaller type")],
         ["[  ]", qsTr("Narrower and wider page")],
         ["f", qsTr("Book or desktop typeface")],
@@ -140,16 +178,20 @@ ApplicationWindow {
     function sized(by) { page.size = Math.max(14, Math.min(32, page.size + by)) }
     function widened(by) { page.ems = Math.max(22, Math.min(50, page.ems + by)) }
 
-    onClosing: reader.stopHere()
+    onClosing: {
+        reader.stopHere()
+        standUp()
+    }
 
     // Full screen is reading undisturbed: nothing but the page here, and the
     // desktop hushed (quiet.sh). Asked for from the desktop, it opens the next
     // piece, unless you are in one.
     readonly property bool quiet: visibility === Window.FullScreen
     function hush() { visibility = quiet ? Window.Windowed : Window.FullScreen }
+    // In a piece, or a book of yours.
+    function within() { return reading ? reader.mine() : /[?&]articleId=/.test(room.item.path) }
     function undisturbed() {
-        const within = reading ? reader.mine() : /[?&]articleId=/.test(room.item.url)
-        if (!quiet && !within && !reader.next()) visit(here)
+        if (!quiet && !within() && !reader.next()) visit(here)
         hush()
     }
     Shortcut {
@@ -158,10 +200,12 @@ ApplicationWindow {
         onActivated: win.hush()
     }
 
-    // Reading keys rest while a note or a search is being written, and in a room.
+    // Reading keys rest while a note or a search is being written, in a room and
+    // at the desk.
+    readonly property bool keyed: reading && !noting && !finding && !desk.activeFocus
     component ReadingKey: Shortcut {
         context: Qt.ApplicationShortcut
-        enabled: win.reading && !win.noting && !win.finding
+        enabled: win.keyed
     }
     ReadingKey { sequences: ["J", "Down"]; onActivated: { reader.step(1); win.reveal() } }
     ReadingKey { sequences: ["K", "Up"]; onActivated: { reader.step(-1); win.reveal() } }
@@ -171,9 +215,9 @@ ApplicationWindow {
     ReadingKey { sequences: ["Shift+Space", "PgUp"]; onActivated: flick.page(-1) }
     ReadingKey { sequences: ["/", "Ctrl+F"]; onActivated: { win.finding = true; find.forceActiveFocus() } }
     ReadingKey { sequence: "S"; onActivated: reader.pickSentence() }
-    ReadingKey { sequences: [StandardKey.Copy]; enabled: win.reading && !win.noting && !win.finding && reader.pickedTo > 0; onActivated: flick.itemAtIndex(reader.cursor)?.copy() }
+    ReadingKey { sequences: [StandardKey.Copy]; enabled: win.keyed && reader.pickedTo > 0; onActivated: flick.itemAtIndex(reader.cursor)?.copy() }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && !win.finding && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "A"; enabled: win.keyed && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "V"; onActivated: reader.nextView() }
     ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
@@ -279,6 +323,33 @@ ApplicationWindow {
         onSearched: room.item.search()
     }
 
+    Loader {
+        id: desk
+        anchors.top: bar.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        width: item ? Math.round(parent.width / 2) : 0
+        Rectangle {
+            z: 1
+            visible: parent.item
+            anchors.right: parent.right
+            width: 1
+            height: parent.height
+            color: Qt.alpha(theme.foreground, 0.2)
+        }
+    }
+    Connections {
+        target: desk.item
+        // A piece opened from the page opens beside it.
+        function onPathChanged() {
+            const path = desk.item.path
+            if (/^\/library\?.*articleId=/.test(path)) {
+                desk.item.runJavaScript("history.back()")
+                win.visit(2, path)
+            } else if (path) reader.setDesk(path, "", true)
+        }
+    }
+
     // A room starts with the first one opened, so reading never waits on it.
     Loader {
         id: room
@@ -286,13 +357,13 @@ ApplicationWindow {
         visible: !win.reading
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
-        anchors.left: parent.left
+        anchors.left: desk.right
         anchors.right: parent.right
         source: "Room.qml"
     }
     Connections {
         target: room.item
-        function onUrlChanged() { if (!win.reading) win.place = win.here }
+        function onPathChanged() { if (!win.reading) win.place = win.placeOf(room.item.path) }
         // Without the network there is still what waits, kept here, and the piece
         // that was asked for if this desktop has read it before.
         function onFailed(article, passage) {
@@ -304,11 +375,14 @@ ApplicationWindow {
     Item {
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
-        anchors.left: parent.left
+        anchors.left: desk.right
         anchors.right: parent.right
         visible: win.reading
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
+
+        // Touching the page takes the keyboard back from the desk.
+        PointHandler { onActiveChanged: if (active && desk.activeFocus) win.crossOver() }
 
         // ---- The list, beside the piece when there is room.
         Column {

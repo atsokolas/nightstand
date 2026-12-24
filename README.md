@@ -28,8 +28,21 @@ sign out there and the window closes. Reopen it for the new connection.
   `nightstand recall`, from a key: a small window shows the passages you keep
   that share the most with them. Type to ask something else. Enter pastes the
   one you chose where you were, with its source, into a note in Think or an
-  email alike; Ctrl+Enter opens it. It answers from this desktop, offline too,
-  and is gone from memory when it closes.
+  email alike; Ctrl+Enter opens it. Tab, a word on why, and Enter keep the
+  highlighted words themselves, in a source named after the window they came
+  from. It answers from this desktop, offline too, and is gone from memory when
+  it closes.
+- **Five minutes in the evening.** `nightstand evening` puts one passage you
+  kept long ago before you, the one nearest what you keep now: still true, or
+  not any more? Then up to three connections your reading made, each kept or
+  struck with a key. Each is met once, and then it ends. `nightstand gather`
+  makes it ready, since Noeis takes a while to read for connections; the timer
+  below does that and offers it.
+- **A desk for one question.** `Ctrl+\` in Think or the Wiki holds that page on
+  the left, and what you read goes on beside it; a source opened from the page
+  opens on the right. `F6` crosses over. `Ctrl+\` again puts it away, and from
+  anywhere else brings both sides back, as does `nightstand desk`. While it is
+  laid, `nightstand recall` leans to its question.
 - **Undisturbed.** F11, or `nightstand quiet` from a key: full screen, with
   notifications silenced and the screen warmed, on the next piece unless you
   are in one. Leaving puts back only what it changed.
@@ -88,6 +101,8 @@ sign out there and the window closes. Reopen it for the new connection.
 | `1`–`9` | Home, Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
 | `Ctrl` + a number | The same from inside a room; `Ctrl+0` returns to the piece you are reading |
 | `F11` | Read undisturbed, and back |
+| `Ctrl+\` | Hold this page beside what you read, put it away, or bring it back |
+| `F6` | To the other side of the desk |
 | `q` | Quit |
 | `?` | These keys |
 
@@ -110,19 +125,28 @@ nightstand open [file]
 nightstand room <0-9>  # 0 returns to the piece you are reading, 1–9 select a room
 nightstand read <article-id> [passage-id]
 nightstand recall [words]  # what you keep about them, or about what is highlighted
+nightstand recall --json <words>  # the same, answered as {"passages": [...]}
 nightstand quiet           # the next piece, undisturbed; again to come back
+nightstand desk            # the page you held last, and what was beside it
+nightstand gather          # makes the evening ready; exits 1 when there is nothing
+nightstand evening         # five minutes with what you keep
 nightstand skill install   # teaches Claude these commands
 ```
 
 `keep` answers `{"status":"kept"}`, or `{"status":"queued"}` when Noeis cannot
 be reached and the passage will be sent later.
 
-Keys for the last two go in `~/.config/hypr/bindings.lua`:
+Keys for these go in `~/.config/hypr/bindings.lua`:
 
 ```lua
 o.bind("SUPER + ALT + M", "What you keep", "nightstand recall")
-o.bind("SUPER + ALT + R", "Read undisturbed", "nightstand quiet")
+o.bind("SUPER + ALT + U", "Read undisturbed", "nightstand quiet")
+o.bind("SUPER + ALT + D", "Desk", "nightstand desk")
+o.bind("SUPER + ALT + E", "Five minutes with what you keep", "nightstand evening")
 ```
+
+`systemctl --user enable --now nightstand-evening.timer` offers the evening at
+half past eight, and only when there is something in it.
 
 ## Build
 

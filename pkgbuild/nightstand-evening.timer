@@ -1,0 +1,8 @@
+[Unit]
+Description=Offer five minutes with what you keep, once an evening
+
+[Timer]
+OnCalendar=20:30
+
+[Install]
+WantedBy=timers.target

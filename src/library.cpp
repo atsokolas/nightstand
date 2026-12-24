@@ -2,9 +2,9 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QJsonDocument>
 #include <QSqlError>
-#include <QSqlQuery>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUuid>
@@ -84,16 +84,26 @@ void Library::stop(const QString &key, const QString &article, const QJsonObject
         enqueue("place", key, article, place);
 }
 
+// What you keep is then more than the copy of it, which is made again when next asked for.
 void Library::keep(const QString &key, const QString &article, const QJsonObject &passage) {
+    run(m_db, "UPDATE copies SET at = 0 WHERE key = ?", {Passages});
     enqueue("keep", key, article, passage);
 }
 
+// The passage waits for its source, which Noeis takes in once however often it is sent.
+void Library::jot(const QString &text, const QString &note, const QString &title) {
+    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    keep(id, "", {{"text", text}, {"note", note}});
+    enqueue("jot", id, id, {{"captureId", id}, {"text", text}, {"title", title}});
+}
+
 void Library::ink(const QString &article, const QJsonObject &connection) {
-    enqueue("ink", article, article, connection);
+    enqueue("ink", article, article, {{"key", connection.value("key")}, {"kind", connection.value("kind")}});
 }
 
 void Library::strike(const QString &article, const QJsonObject &connection) {
-    enqueue("strike", article, article, connection);
+    const QJsonObject to = connection.value("to").toObject();
+    enqueue("strike", article, article, {{"key", connection.value("key")}, {"title", to.value("title")}, {"quote", to.value("quote")}});
 }
 
 QString Library::articleForFile(const QString &sha) const {
@@ -122,11 +132,16 @@ void Library::enqueue(const QString &kind, const QString &key, const QString &ar
     flush();
 }
 
+QSqlQuery Library::oldest() const {
+    return run(m_db, "SELECT seq, kind, article, body, key FROM outbox WHERE article != '' ORDER BY seq LIMIT 1");
+}
+
 // Where each kind of writing goes, by its article.
 static QPair<QString, QString> door(const QString &kind, const QString &article) {
     static const QHash<QString, QPair<QString, QString>> doors{
         {"place", {"PUT", "/api/articles/%1/reading-state"}},
         {"keep", {"POST", "/articles/%1/highlights"}},
+        {"jot", {"POST", "/api/import/text"}},
         {"ink", {"POST", "/api/added/%1/ink"}},
         {"strike", {"POST", "/api/added/%1/strike"}}};
     const auto found = doors.value(kind);
@@ -141,22 +156,47 @@ static QPair<QString, QString> door(const QString &kind, const QString &article)
 void Library::flush() {
     if (m_flushing || !m_transport->connected())
         return;
-    auto query = run(m_db, "SELECT seq, kind, article, body FROM outbox WHERE article != '' ORDER BY seq LIMIT 1");
+    auto query = oldest();
     if (!query.next())
         return;
     const qint64 seq = query.value(0).toLongLong();
-    const auto [method, path] = door(query.value(1).toString(), query.value(2).toString());
+    const QString kind = query.value(1).toString(), key = query.value(4).toString();
+    const auto [method, path] = door(kind, query.value(2).toString());
     m_flushing = true;
-    m_transport->send(method, path, object(query.value(3)), [this, seq](int status, const QJsonObject &reply) {
+    m_transport->send(method, path, object(query.value(3)), [this, seq, kind, key](int status, const QJsonObject &reply) {
         m_flushing = false;
         if (!status || status == 401 || status == 403 || status == 429 || status >= 500) {
             m_retry.start();
             return emit stuck(status, reply);
         }
+        m_db.transaction();
         run(m_db, "DELETE FROM outbox WHERE seq = ?", {seq});
+        if (kind == "jot") {
+            const QString article = reply.value("article").toObject().value("_id").toString();
+            if (article.isEmpty()) run(m_db, "DELETE FROM outbox WHERE key = ?", {key});
+            else run(m_db, "UPDATE outbox SET article = ? WHERE key = ?", {article, key});
+        }
+        m_db.commit();
         emit waitingChanged();
         if (status >= 400)
             emit stuck(status, reply);
         flush();
     });
+}
+
+// A transport that answers at once has already answered; Noeis's own deadline
+// ends the wait otherwise.
+int Library::settle(QJsonObject *refused) {
+    if (!m_transport->connected()) return 0;
+    int stopped = -1;
+    QEventLoop loop;
+    connect(this, &Library::stuck, &loop, [&](int status, const QJsonObject &reply) {
+        stopped = status;
+        if (refused) *refused = reply;
+        loop.quit();
+    });
+    connect(this, &Library::waitingChanged, &loop, [&] { if (!oldest().next()) loop.quit(); });
+    flush();
+    if (oldest().next() && stopped < 0) loop.exec();
+    return stopped;
 }

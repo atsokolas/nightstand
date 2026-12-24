@@ -2,25 +2,45 @@
 #include "model.h"
 
 #include <QDate>
+#include <QEventLoop>
 #include <QLocale>
 #include <algorithm>
 #include <cmath>
 
-static const QString Kept = QStringLiteral("passages");
 constexpr int FreshSecs = 10 * 60;
 constexpr int Shown = 12;
 // A word in more than one passage in this many says nothing about any of them.
 constexpr int Common = 8;
+// How much each word shared with the question on your desk adds to a passage.
+constexpr double Leaning = 1.25;
+// A passage is met again after this long, beside this many kept last.
+constexpr int LongAgoDays = 180;
+constexpr int Lately = 10;
+constexpr int WorthMeetingChars = 40;
 
-Recall::Recall(Transport *transport, Library *library, QObject *parent) : QObject(parent) {
-    learn(library->cached(Kept));
-    if (!transport->connected() || library->age(Kept) < FreshSecs) return;
-    transport->send("GET", "/api/highlights/all", {}, [this, library](int status, const QJsonObject &reply) {
-        if (status != 200 || !reply.value("items").isArray()) return;
-        library->cache(Kept, reply);
-        learn(reply);
-        ask(m_asked);
+Recall::Recall(Transport *transport, Library *library, QObject *parent)
+    : QObject(parent), m_transport(transport), m_library(library) {
+    if (const QJsonObject desk = library->cached("desk"); desk.value("laid").toBool()) m_desk = desk.value("asks").toString();
+    learn(library->cached(Library::Passages));
+    if (library->age(Library::Passages) >= FreshSecs) refresh();
+}
+
+void Recall::refresh() {
+    if (!m_transport->connected()) return;
+    m_transport->send("GET", "/api/highlights/all", {}, [this](int status, const QJsonObject &reply) {
+        if (status == 200 && reply.value("items").isArray()) {
+            m_library->cache(Library::Passages, reply);
+            learn(reply);
+        }
+        emit refreshed();
     });
+}
+
+void Recall::renew() {
+    if (!m_transport->connected() || m_library->age(Library::Passages) < FreshSecs) return;
+    QEventLoop loop;
+    connect(this, &Recall::refreshed, &loop, &QEventLoop::quit);
+    loop.exec();
 }
 
 void Recall::learn(const QJsonObject &reply) {
@@ -33,11 +53,29 @@ void Recall::learn(const QJsonObject &reply) {
         for (const auto &stem : stems) m_index[stem].append(at);
         m_lengths.append(int(stems.size()));
     }
-    emit foundChanged();
+    ask(m_asked);
 }
 
-void Recall::ask(const QString &words) {
-    m_asked = words;
+QList<QJsonObject> Recall::newest(int many) const {
+    QList<QPair<QString, int>> kept;
+    for (int at = 0; at < m_passages.size(); ++at) kept.append({m_passages[at].toObject().value("createdAt").toString(), at});
+    std::sort(kept.begin(), kept.end(), std::greater<>());
+    QList<QJsonObject> newest;
+    for (const auto &one : kept.first(qMin(many, int(kept.size())))) newest.append(m_passages[one.second].toObject());
+    return newest;
+}
+
+QJsonObject Recall::again(const QStringList &met) const {
+    QString now;
+    for (const auto &passage : newest(Lately)) now += passage.value("text").toString() + '\n';
+    const QString before = QDateTime::currentDateTimeUtc().addDays(-LongAgoDays).toString(Qt::ISODate);
+    const auto at = nearest(now, 1, [&](const QJsonObject &passage) {
+        return passage.value("createdAt").toString() < before && passage.value("text").toString().size() >= WorthMeetingChars && !met.contains(passage.value("_id").toString());
+    });
+    return at.isEmpty() ? QJsonObject() : m_passages[at.first()].toObject();
+}
+
+QList<int> Recall::nearest(const QString &words, int many, const Allowed &allowed) const {
     const QStringList stems = Model::stems(words);
     QHash<int, double> scores;
     QHash<int, int> shared;
@@ -60,27 +98,35 @@ void Recall::ask(const QString &words) {
             ++shared[passage];
         }
     }
+    for (const auto &stem : Model::stems(m_desk))
+        if (const auto at = m_index.constFind(stem); at != m_index.cend() && at->size() <= m_passages.size() / Common)
+            for (const int passage : *at)
+                if (scores.contains(passage)) scores[passage] *= Leaning;
     // One shared word is a coincidence when several were asked about.
     QList<int> best;
     for (auto one = scores.cbegin(); one != scores.cend(); ++one)
-        if (shared[one.key()] >= qMin(2, telling)) best.append(one.key());
+        if (shared[one.key()] >= qMin(2, telling) && (!allowed || allowed(m_passages[one.key()].toObject()))) best.append(one.key());
     const auto better = [&](int a, int b) { return scores[a] != scores[b] ? scores[a] > scores[b] : a < b; };
-    const auto end = best.begin() + qMin(Shown, int(best.size()));
+    const auto end = best.begin() + qMin(many, int(best.size()));
     std::partial_sort(best.begin(), end, best.end(), better);
     best.erase(end, best.end());
+    return best;
+}
 
+void Recall::ask(const QString &words) {
+    m_asked = words;
     m_found.clear();
-    for (const int at : std::as_const(best)) {
-        const QJsonObject passage = m_passages[at].toObject();
-        const QDate on = QDateTime::fromString(passage.value("createdAt").toString(), Qt::ISODate).toLocalTime().date();
-        m_found.append(QVariantMap{
-            {"id", passage.value("_id")}, {"article", passage.value("articleId")},
+    for (const int at : nearest(words.isEmpty() ? m_desk : words, Shown)) m_found.append(shown(m_passages[at].toObject()));
+    emit foundChanged();
+}
+
+QVariantMap Recall::shown(const QJsonObject &passage) {
+    const QDate on = QDateTime::fromString(passage.value("createdAt").toString(), Qt::ISODate).toLocalTime().date();
+    return {{"id", passage.value("_id")}, {"article", passage.value("articleId")},
             {"text", Model::clip(passage.value("text").toString(), Model::BlockChars)},
             {"note", Model::clip(passage.value("note").toString(), Model::QuoteChars)},
             {"title", Model::clip(passage.value("articleTitle").toString(), Model::TitleChars)},
-            {"when", on.isValid() ? QLocale().toString(on, "MMMM yyyy") : QString()}});
-    }
-    emit foundChanged();
+            {"when", on.isValid() ? QLocale().toString(on, "MMMM yyyy") : QString()}};
 }
 
 QString Recall::quote(int at) const {

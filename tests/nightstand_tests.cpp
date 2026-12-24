@@ -12,6 +12,7 @@
 
 #include "cli.h"
 #include "document.h"
+#include "evening.h"
 #include "filepicker.h"
 #include "instance.h"
 #include "library.h"
@@ -499,6 +500,126 @@ private slots:
         offline.ask("compounding");
         QCOMPARE(ids(offline).size(), 2);
         QCOMPARE(noeis.count("GET", "/api/highlights/all"), 1);
+    }
+
+    // While a question is on your desk, what you keep answers it unasked, and leans to it.
+    void recallLeansToTheDesk() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        QJsonArray items;
+        for (int i = 0; i < 40; ++i) items.append(QJsonObject{{"_id", QString::number(i)}, {"text", QStringLiteral("Plain thing%1.").arg(i)}});
+        items.append(QJsonObject{{"_id", "p"}, {"text", "Compounding needs quiet."}});
+        items.append(QJsonObject{{"_id", "q"}, {"text", "Compounding needs founders."}});
+        noeis.answers["GET /api/highlights/all"] = {200, {{"items", items}}};
+        noeis.answers["GET /api/questions/q1"] = {200, {{"text", "Do founders matter?"}}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        const auto first = [&](const QString &words) {
+            Recall recall(&noeis, &library);
+            recall.renew();
+            recall.ask(words);
+            return recall.found().value(0).toMap().value("id").toString();
+        };
+        QCOMPARE(first("compounding"), QString("p"));
+        reader.setDesk("/think?tab=questions&questionId=q1", "", true);
+        QTRY_COMPARE(reader.desk().value("asks").toString(), QString("Do founders matter?"));
+        QCOMPARE(first("compounding"), QString("q"));
+        QCOMPARE(first(""), QString("q"));
+        reader.setDesk("/think?tab=questions&questionId=q1", "/library", false);       // put away
+        QCOMPARE(first(""), QString());
+        QCOMPARE(reader.desk().value("beside").toString(), QString("/library"));
+        reader.setDesk("/think?tab=questions&questionId=q1", "", true);                // and back, already known
+        QCOMPARE(noeis.count("GET", "/api/questions/q1"), 1);
+    }
+
+    // Words from any app become a source, and the passage waits for its name.
+    void wordsFromAnyAppAreKeptWithWhy() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.online = false;
+        noeis.answers["POST /api/import/text"] = {201, {{"article", QJsonObject{{"_id", "n1"}}}}};
+        noeis.answers["POST /articles/n1/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        library.cache(Library::Passages, {{"items", QJsonArray()}});
+        library.jot("Wait for the fat pitch.", "Same as the farm.", "Letters");
+        QCOMPARE(library.settle(), 0);
+        QCOMPARE(library.waiting(), 2);
+        const QString once = noeis.sent.first().body["captureId"].toString();
+        noeis.online = true;
+        QCOMPARE(library.settle(), -1);
+        QCOMPARE(library.waiting(), 0);
+        const auto &jot = noeis.sent[noeis.sent.size() - 2], &keep = noeis.sent.last();
+        QCOMPARE(jot.body["captureId"].toString(), once);                     // sent again, it is the same source
+        QCOMPARE(jot.body["title"].toString(), QString("Letters"));
+        QCOMPARE(keep.path, QString("/articles/n1/highlights"));
+        QCOMPARE(keep.body, QJsonObject({{"text", "Wait for the fat pitch."}, {"note", "Same as the farm."}}));
+        QVERIFY(library.age(Library::Passages) > 1000);                       // the copy is no longer all you keep
+
+        noeis.answers["POST /api/import/text"] = {400, {}};
+        library.jot("x", "", "");
+        QCOMPARE(library.settle(), 400);
+        QCOMPARE(library.waiting(), 0);                                       // refused, it leaves nothing behind
+        library.keep("file:abc", "", {{"text", "From a book still uploading."}});
+        QCOMPARE(library.settle(), -1);                                       // which is not waited for
+    }
+
+    void aWindowIsNamedWithoutItsApp() {
+        const auto shown = [](const char *title, const char *app) { return Model::shownIn({{"title", title}, {"class", app}}); };
+        QCOMPARE(shown("On Patience - Essays - Chromium", "chromium"), QString("On Patience - Essays"));
+        QCOMPARE(shown("On Patience — Mozilla Firefox", "org.mozilla.firefox"), QString("On Patience"));
+        QCOMPARE(shown("Notes - Draft", "foot"), QString("Notes - Draft"));
+        QCOMPARE(shown("", ""), QString());
+    }
+
+    // One old passage near what you keep now, a connection from each piece, each met once.
+    void anEveningEnds() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        const QString now = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+        QJsonArray items;
+        for (int i = 0; i < 40; ++i)
+            items.append(QJsonObject{{"_id", QString::number(i)}, {"articleId", "a0"}, {"createdAt", "2020-01-01T00:00:00Z"}, {"text", QStringLiteral("Plain filler sentence about thing%1 and nothing much.").arg(i)}});
+        const QString old = "Investors who wait let compounding do nearly all of the work.";
+        items.append(QJsonObject{{"_id", "old"}, {"articleId", "a7"}, {"articleTitle", "On Patience"}, {"createdAt", "2021-03-04T12:00:00Z"}, {"text", old}});
+        items.append(QJsonObject{{"_id", "new"}, {"articleId", "a8"}, {"articleTitle", "Lately"}, {"createdAt", now}, {"text", "Compounding rewards investors who can wait it out quietly."}});
+        noeis.answers["GET /api/highlights/all"] = {200, {{"items", items}}};
+        const auto to = [](const QString &quote) { return QJsonObject{{"title", "T"}, {"quote", quote}}; };
+        noeis.answers["GET /api/added/a8"] = {200, {{"added", QJsonArray{
+            QJsonObject{{"key", "highlight:1"}, {"kind", "echo"}, {"to", to("Agrees.")}},
+            QJsonObject{{"key", "highlight:2"}, {"kind", "argues"}, {"to", to("Disagrees.")}},
+            QJsonObject{{"key", "highlight:3"}, {"kind", "argues"}, {"inked", "x"}, {"to", to("Settled.")}}}}}};
+        for (const char *path : {"/articles/a7/highlights", "/api/added/a8/ink", "/api/added/a8/strike"})
+            noeis.answers["POST " + QString(path)] = {200, {}};
+        Library library(&noeis, dir.path());
+        const auto gather = [&] {
+            QString out, err;
+            QTextStream o(&out), e(&err);
+            return Cli::run({"nightstand", "gather"}, noeis, library, o, e);
+        };
+        QCOMPARE(gather(), 0);
+
+        Evening evening(&library);
+        QCOMPARE(evening.left(), 2);
+        QCOMPARE(evening.card()["text"].toString(), old);
+        evening.answer(true);
+        library.settle();
+        QCOMPARE(noeis.sent.last().path, QString("/articles/a7/highlights"));
+        QCOMPARE(noeis.sent.last().body["text"].toString(), old);             // the Library knows it by its words
+        QVERIFY(noeis.sent.last().body["note"].toString().startsWith("Still true · "));
+        QCOMPARE(evening.card()["text"].toString(), QString("“Disagrees.”"));  // an argument first
+        evening.answer(false);
+        library.settle();
+        QCOMPARE(noeis.sent.last().path, QString("/api/added/a8/strike"));
+        QCOMPARE(noeis.sent.last().body, QJsonObject({{"key", "highlight:2"}, {"title", "T"}, {"quote", "Disagrees."}}));
+        QVERIFY(evening.card().isEmpty());
+        evening.answer(true);                                                 // nothing more to answer
+
+        QCOMPARE(gather(), 0);                                                // tomorrow, what was not met
+        Evening tomorrow(&library);
+        QCOMPARE(tomorrow.left(), 1);
+        QCOMPARE(tomorrow.card()["text"].toString(), QString("“Agrees.”"));
+        tomorrow.pass();
+        QCOMPARE(gather(), 1);
     }
 
     // A passage that touches a view asks which way, and the answer is the connection.
@@ -993,6 +1114,13 @@ private slots:
         QCOMPARE(run({"keep", "a1", "--text", "Worth keeping, later.", "--json"}, out, err), 0);
         QCOMPARE(out.trimmed(), QString(R"({"status":"queued"})"));
         QCOMPARE(run({"keep", "a1", "--text", "x"}, out, err), 1);
+        QCOMPARE(run({"recall", "--json", "patience"}, out, err), 1);         // no copy, and no way to make one
+        noeis.online = true;
+        noeis.answers["GET /api/highlights/all"] = {200, {{"items", QJsonArray{QJsonObject{{"_id", "h1"}, {"articleId", "a1"}, {"text", "Patience pays."}}}}}};
+        out.clear();
+        QCOMPARE(run({"recall", "--json", "on", "patience"}, out, err), 0);
+        QVERIFY(out.contains("Patience pays.") && out.contains("articleId=a1&highlightId=h1"));
+        QVERIFY(Cli::handles({"recall", "--json", "x"}) && !Cli::handles({"recall", "x"}));
         noeis.signedIn = false;
         QCOMPARE(run({"next"}, out, err), 1);
         QVERIFY(err.contains("Connect"));

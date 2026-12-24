@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QTextBoundaryFinder>
+#include <QUrlQuery>
 #include <algorithm>
 
 constexpr int ViewsSecs = 60 * 60;
@@ -461,7 +462,7 @@ void Reader::ink() {
     if (at < 0 || m_added[at].toObject().value("inked").toVariant().toBool()) return;
     QJsonObject inked = m_added[at].toObject();
     const QString article = current()->article;
-    m_library->ink(article, {{"key", inked.value("key")}, {"kind", inked.value("kind")}});
+    m_library->ink(article, inked);
     inked["inked"] = true;
     QJsonArray added = m_added;
     added[at] = inked;
@@ -472,9 +473,8 @@ void Reader::ink() {
 void Reader::strike() {
     const int at = connection();
     if (at < 0 || m_added[at].toObject().value("inked").toVariant().toBool()) return;
-    const QJsonObject struck = m_added[at].toObject(), to = struck.value("to").toObject();
     const QString article = current()->article;
-    m_library->strike(article, {{"key", struck.value("key")}, {"title", to.value("title")}, {"quote", to.value("quote")}});
+    m_library->strike(article, m_added[at].toObject());
     QJsonArray added = m_added;
     added.removeAt(at);
     m_library->cache("added:" + article, {{"added", added}});
@@ -507,6 +507,26 @@ void Reader::bear(bool supports) {
     if (m_asking < 0) return;
     m_library->ink(current()->article, {{"key", "wiki_page:" + m_views[m_asking].toObject().value("id").toString()}, {"kind", supports ? "answers" : "argues"}});
     askView(-1);
+}
+
+QJsonObject Reader::desk() const { return m_library->cached("desk"); }
+
+// A question's page is named by its question, a note's by its title.
+void Reader::setDesk(const QString &path, const QString &beside, bool laid) {
+    QJsonObject desk = this->desk();
+    const bool same = desk.value("path") == path;
+    desk = {{"path", path}, {"beside", beside}, {"laid", laid}, {"asks", same ? desk.value("asks") : QJsonValue("")}};
+    m_library->cache("desk", desk);
+    if (!laid || !desk.value("asks").toString().isEmpty()) return;
+    const QUrlQuery named(QUrl(path).query());
+    const QString question = named.queryItemValue("questionId"), note = named.queryItemValue("entryId");
+    if (question.isEmpty() && note.isEmpty()) return;
+    m_transport->send("GET", question.isEmpty() ? "/api/notebook/" + note : "/api/questions/" + question, {}, [this, path](int status, const QJsonObject &reply) {
+        QJsonObject now = this->desk();
+        if (status != 200 || now.value("path") != path) return;
+        now["asks"] = reply.contains("text") ? reply.value("text") : reply.value("title");
+        m_library->cache("desk", now);
+    });
 }
 
 bool Reader::next() {

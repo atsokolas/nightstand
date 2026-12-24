@@ -80,6 +80,10 @@ public:
     Q_INVOKABLE void select(int index, const QString &passage = {});
     // A piece of Noeis's in its room, and a file of yours here.
     Q_INVOKABLE void open(int index);
+    // The page held beside what you read, what is beside it, and what it asks,
+    // which is what you keep is looked through for while it is laid.
+    Q_INVOKABLE QJsonObject desk() const;
+    Q_INVOKABLE void setDesk(const QString &path, const QString &beside, bool laid);
     // The first piece that waits; false when none does.
     Q_INVOKABLE bool next();
     // Whether what is open here is a file of yours.
