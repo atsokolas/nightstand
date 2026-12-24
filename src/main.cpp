@@ -1,6 +1,7 @@
 // Noeis on the desktop: read what waits on your nightstand, a paragraph at a
 // time, keep the passages worth keeping, and see what each piece added.
 
+#include <malloc.h>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -56,6 +57,9 @@ struct PicturesFactory : QQmlNetworkAccessManagerFactory {
 };
 
 int main(int argc, char *argv[]) {
+    // Two pools of memory, not one for each of the web engine's many threads.
+    mallopt(M_ARENA_MAX, 2);
+
     // The commands need no display, so they run wherever an agent does.
     const bool headless = argc > 1 && Cli::handles(QString::fromLocal8Bit(argv[1]));
     if (headless)

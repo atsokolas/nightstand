@@ -11,8 +11,17 @@ WebEngineView {
     // The page leaves its plain wall clear, for the window to paint your background behind it.
     property bool clear: false
     // Behind a book, a room rests as you left it, unless it is still at something,
-    // such as playing sound.
-    lifecycleState: recommendedState === WebEngineView.LifecycleState.Active ? recommendedState : WebEngineView.LifecycleState.Frozen
+    // such as playing sound. Left long enough it gives its memory back, and
+    // loads the same page again when you return.
+    lifecycleState: recommendedState === WebEngineView.LifecycleState.Active ? recommendedState
+        : rested ? WebEngineView.LifecycleState.Discarded : WebEngineView.LifecycleState.Frozen
+    property bool rested: false
+    onVisibleChanged: rested = false
+    Timer {
+        interval: 10 * 60 * 1000
+        running: view.lifecycleState === WebEngineView.LifecycleState.Frozen
+        onTriggered: view.rested = true
+    }
     backgroundColor: clear ? "transparent" : theme.background
 
     function here(address) { return (address + "/").startsWith(site + "/") }
