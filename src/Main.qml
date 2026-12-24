@@ -48,20 +48,27 @@ ApplicationWindow {
     readonly property int here: room.item ? placeOf(String(room.item.url).slice(site.length)) || 1 : 1
 
     // The wall you hang at noeis.io hangs here too, by noeis.io's rule for its
-    // pictures (note-taker-ui/src/settings/backdrops.js and roomHours.js): a
-    // painting at /walls/<id>.webp, a sky at /skies/<landscape>/<style> by day,
-    // at golden hour or by night. A plain wall is your Omarchy background. A
-    // room paints its own wall, leaving a plain one clear for the window's.
+    // pictures (note-taker-ui/src/settings/backdrops.js): a painting at
+    // /walls/<id>.webp, a sky at /skies/<landscape>/<style> by its light, or in
+    // rain or snow. A plain wall is your Omarchy background. A room paints its
+    // own wall, leaving a plain one clear for the window's.
     readonly property bool walled: reading || Boolean(room.item && room.item.clear)
     readonly property real veil: 0.72
-    property int hour: new Date().getHours()
-    Timer { interval: 60000; running: true; repeat: true; onTriggered: win.hour = new Date().getHours() }
+    readonly property bool painted: reader.wall.includes("/")
+    onPaintedChanged: sky.watch(painted)
+    Component.onCompleted: sky.watch(painted)
     readonly property string picture: {
         const wall = reader.wall
         if (!wall) return theme.wallpaper
-        if (!wall.includes("/")) return site + "/walls/" + wall + ".webp"
-        return site + "/skies/" + wall + (hour < 5 || hour >= 21 ? "-night" : hour < 8 || hour >= 17 ? "" : "-day") + ".webp"
+        if (!painted) return site + "/walls/" + wall + ".webp"
+        const falling = { rain: "-rain", storm: "-rain", snow: "-snow" }[sky.weather]
+        return site + "/skies/" + wall + (falling || { day: "-day", golden: "", night: "-night" }[sky.light]) + ".webp"
     }
+    // As dark as noeis.io makes it (--sky-grade in global.css): rain and snow
+    // are painted by day, so a night of them is dimmed.
+    readonly property real shade: !painted ? 0
+        : sky.light === "night" && ["rain", "snow", "storm"].includes(sky.weather) ? 0.54
+        : { storm: 0.38, overcast: 0.13, cloud: 0.04 }[sky.weather] || 0
 
     // To a place by its number, or to a page within one. The room you read from
     // is as you left it.
@@ -220,6 +227,11 @@ ApplicationWindow {
         source: win.picture
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
+        Rectangle {
+            anchors.fill: parent
+            color: "black"
+            opacity: win.shade
+        }
     }
     // The veil over the wall, as on noeis.io; a room's page veils its own, so
     // there it lies behind the bar alone.

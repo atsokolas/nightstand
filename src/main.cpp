@@ -26,6 +26,7 @@
 #include "noeis.h"
 #include "portalfilepicker.h"
 #include "reader.h"
+#include "sky.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -110,6 +111,7 @@ int main(int argc, char *argv[]) {
 
     QQuickStyle::setStyle("Material");
     Theme theme;
+    Sky sky;
     PortalFilePicker picker;
     Reader reader(&noeis, &library, &picker);
 
@@ -119,6 +121,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
+    engine.rootContext()->setContextProperty("sky", &sky);
     engine.rootContext()->setContextProperty("reader", &reader);
     engine.rootContext()->setContextProperty("library", &library);
     engine.rootContext()->setContextProperty("site", Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App));

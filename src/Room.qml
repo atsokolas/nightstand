@@ -29,7 +29,10 @@ WebEngineView {
     // noeis.io could not be reached.
     property bool failed: false
     onLoadingChanged: info => {
-        if (info.status === WebEngineView.LoadSucceededStatus) failed = false
+        if (info.status === WebEngineView.LoadSucceededStatus) {
+            failed = false
+            light()
+        }
         else if (info.status === WebEngineView.LoadFailedStatus && info.errorDomain === WebEngineView.ConnectionErrorDomain) failed = true
     }
 
@@ -46,6 +49,18 @@ WebEngineView {
     // The page's own way back: the view's skips a step nobody clicked for.
     function back() { runJavaScript("history.back()") }
     function search() { runJavaScript("document.querySelector('.topbar__search-trigger, .topbar [aria-label=\"Open command palette\"]')?.click()") }
+
+    // The page's sky, if one hangs there, is the sky outside too, and stays so:
+    // the page cannot learn the weather in here, and clears it.
+    function light() {
+        runJavaScript("(sky => { const page = document.documentElement, hang = () => Object.entries(window.noeisSky).forEach(([name, value]) => page.dataset[name] === value || (page.dataset[name] = value)); "
+            + "if (!window.noeisSky) new MutationObserver(hang).observe(page, { attributeFilter: ['data-sky-light', 'data-sky-weather'] }); window.noeisSky = sky; hang() })("
+            + JSON.stringify({ skyLight: sky.light, skyWeather: sky.weather }) + ")")
+    }
+    Connections {
+        target: sky
+        function onChanged() { view.light() }
+    }
 
     Connections {
         target: theme

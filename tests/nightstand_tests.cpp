@@ -16,6 +16,7 @@
 #include "model.h"
 #include "noeis.h"
 #include "reader.h"
+#include "sky.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -199,6 +200,24 @@ private slots:
         QFile::remove(dir.path() + "/background");
         QFile::link(dir.path() + "/theme/backgrounds/lake.webp", dir.path() + "/background");
         QTRY_COMPARE(theme.wallpaper(), QUrl::fromLocalFile(dir.path() + "/theme/backgrounds/lake.webp").toString());
+    }
+
+    // A painted sky is the one outside: dark before a winter sunrise, whatever
+    // the clock would guess, and snowing when it snows.
+    void theSkyIsTheOneOutside() {
+        const auto reading = [](const char *code) {
+            return QJsonObject{{"current_condition", QJsonArray{QJsonObject{{"weatherCode", code}}}},
+                {"weather", QJsonArray{QJsonObject{{"astronomy", QJsonArray{QJsonObject{{"sunrise", "07:22 AM"}, {"sunset", "04:21 PM"}}}}}}}};
+        };
+        const auto at = [](int hour, int minute) { return QDateTime(QDate(2026, 12, 24), QTime(hour, minute)); };
+        QCOMPARE(Sky::at(at(5, 48), reading("227")).light, QString("night"));
+        QCOMPARE(Sky::at(at(5, 48), reading("227")).weather, QString("snow"));
+        QCOMPARE(Sky::at(at(7, 0), reading("113")).light, QString("golden"));
+        QCOMPARE(Sky::at(at(12, 0), reading("122")).light, QString("day"));
+        QCOMPARE(Sky::at(at(16, 0), reading("113")).light, QString("golden"));
+        QCOMPARE(Sky::at(at(18, 0), reading("113")).light, QString("night"));
+        QCOMPARE(Sky::at(at(12, 0)).light, QString("day"));      // nobody has said: by the clock
+        QCOMPARE(Sky::at(at(12, 0)).weather, QString());
     }
 
     void translatorFollowsTheLanguageFile() {

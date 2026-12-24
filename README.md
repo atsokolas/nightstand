@@ -28,7 +28,10 @@ sign out there and the window closes. Reopen it for the new connection.
 - **Your wall.** What you hang on the wall at noeis.io (Settings > Appearance)
   hangs here too: a painting, or a painted sky that follows your hour. A plain
   wall is your Omarchy background, and follows it when you change it. The words
-  always sit on paper.
+  always sit on paper. A painted sky is the one outside: its light by the sun
+  where you are, and rain or snow when it falls. That comes from wttr.in, which
+  Omarchy's own weather asks, for the place set there or, without one, the place
+  your address suggests. It is asked only while a painted sky hangs.
 - **Set for reading.** Text is set in a book face (Noto Serif), or your desktop's
   own, at the size and width you choose; it stays as you leave it.
 - **An ending.** After the last paragraph, what the piece added: the passages it
