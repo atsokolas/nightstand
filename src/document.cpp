@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include <QUrl>
 #include <QXmlStreamReader>
+#include <QtConcurrent>
 
 namespace Document {
 
@@ -144,13 +145,14 @@ static Read readEpub(const QString &path) {
             author = Model::clip(xml.readElementText(QXmlStreamReader::IncludeChildElements), Model::TitleChars);
     }
 
-    Model::Blocks blocks;
-    for (const auto &id : spine) {
-        if (blocks.size() >= Model::MaxBlocks) break;
-        const QString href = manifest.value(id);
-        if (!href.isEmpty() && !href.contains(".."))
-            blocks += Model::blocksOf(QString::fromUtf8(member(path, QDir::cleanPath(base + QUrl::fromPercentEncoding(href.toUtf8())))));
-    }
+    QStringList chapters;
+    for (const auto &id : spine)
+        if (const QString href = manifest.value(id); !href.isEmpty() && !href.contains(".."))
+            chapters.append(QDir::cleanPath(base + QUrl::fromPercentEncoding(href.toUtf8())));
+    // Every chapter is its own bsdtar, so they are read side by side, and joined in order.
+    const auto blocks = QtConcurrent::blockingMappedReduced<Model::Blocks>(chapters,
+        std::function([&path](const QString &chapter) { return Model::blocksOf(QString::fromUtf8(member(path, chapter))); }),
+        [](Model::Blocks &all, const Model::Blocks &chapter) { all += chapter; }, QtConcurrent::OrderedReduce);
     if (blocks.isEmpty())
         return failed(tr("That file has no text to read."));
     return {{title.isEmpty() ? QFileInfo(path).completeBaseName() : title, author, Model::capped(blocks)}, {}};
