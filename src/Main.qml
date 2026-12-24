@@ -225,6 +225,8 @@ ApplicationWindow {
         anchors.fill: parent
         visible: win.walled
         source: win.picture
+        // No larger than the screen can show: a wallpaper may be many times that.
+        sourceSize: Qt.size(Screen.width * Screen.devicePixelRatio, Screen.height * Screen.devicePixelRatio)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         Rectangle {

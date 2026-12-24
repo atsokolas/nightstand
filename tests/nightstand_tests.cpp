@@ -1,4 +1,6 @@
 #include <QJsonArray>
+#include <QLocalServer>
+#include <QLocalSocket>
 #include <QPainter>
 #include <QPdfWriter>
 #include <QProcess>
@@ -186,6 +188,34 @@ private slots:
         QCOMPARE(theme.fragment(), QString("omarchy-colors&window=clear&background=ffffff&foreground=000000&accent=112233"));
         write(dir.path() + "/theme/colors.toml", "accent = \"#7aa2f7\"\n");
         QTRY_COMPARE(theme.background(), QString("#1a1b26"));
+    }
+
+    // Corners are asked of Hyprland at first, and again only when it says it reloaded.
+    void cornersFollowHyprland() {
+        QTemporaryDir dir;
+        QLocalServer answers, events;
+        int asked = 0, rounding = 6;
+        connect(&answers, &QLocalServer::newConnection, this, [&] {
+            auto *one = answers.nextPendingConnection();
+            connect(one, &QLocalSocket::readyRead, one, [&, one] {
+                ++asked;
+                one->write(QStringLiteral("{\"option\": \"decoration:rounding\", \"int\": %1, \"set\": true}").arg(rounding).toUtf8());
+                one->disconnectFromServer();
+            });
+        });
+        QVERIFY(answers.listen(dir.path() + "/.socket.sock") && events.listen(dir.path() + "/.socket2.sock"));
+        Theme theme(dir.path(), nullptr, dir.path());
+        QTRY_COMPARE(theme.radius(), 6);
+        QTRY_VERIFY(events.hasPendingConnections());
+        auto *said = events.nextPendingConnection();
+        rounding = 0;
+        said->write("windowtitle>>5\nconfigrel");
+        said->flush();
+        QTest::qWait(150);
+        const int before = asked;
+        said->write("oaded>>\n");
+        QTRY_COMPARE(theme.radius(), 0);
+        QCOMPARE(asked, before + 1);
     }
 
     void theWallpaperFollowsTheBackground() {

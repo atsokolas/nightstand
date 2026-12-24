@@ -2,8 +2,8 @@
 
 #include <QFileSystemWatcher>
 #include <QHash>
+#include <QLocalSocket>
 #include <QObject>
-#include <QProcess>
 #include <QTimer>
 
 // The Omarchy theme, live: a reader wears the theme's own page and ink, not
@@ -20,8 +20,7 @@ class Theme : public QObject {
     Q_PROPERTY(QString wallpaper READ wallpaper NOTIFY changed)
 
 public:
-    explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprctl = {});
-    ~Theme() override;
+    explicit Theme(const QString &currentDirectory = {}, QObject *parent = nullptr, const QString &hyprland = {});
 
     QString accent() const { return color("accent"); }
     QString background() const { return color("background"); }
@@ -50,8 +49,7 @@ private:
     QString m_wallpaper;
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
-    QString m_hyprctl;
+    QString m_hyprland;  // where Hyprland listens
+    QLocalSocket m_events;
     int m_radius = 0;
-    QProcess m_roundingProcess;
-    QTimer m_roundingPoll, m_roundingTimeout;
 };

@@ -9,58 +9,47 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
-#include <QStandardPaths>
 #include <QUrl>
 #include <cmath>
 
-Theme::Theme(const QString &directory, QObject *parent, const QString &hyprctl)
+Theme::Theme(const QString &directory, QObject *parent, const QString &hyprland)
     : QObject(parent),
-      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory) {
+      m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory),
+      m_hyprland(hyprland) {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_debounce.start(); });
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { m_debounce.start(); });
     connect(&m_debounce, &QTimer::timeout, this, &Theme::reload);
 
-    // Corners follow Hyprland's effective rounding, which themes and personal
-    // overrides can both set, so ask hyprctl rather than reading its config.
+    // Hyprland says when its configuration changes, so it is asked only then.
     // Without Hyprland the corners stay sharp, like Omarchy's default.
-    m_hyprctl = !hyprctl.isEmpty() ? hyprctl
-              : directory.isEmpty() && !qEnvironmentVariableIsEmpty("HYPRLAND_INSTANCE_SIGNATURE")
-                  ? QStandardPaths::findExecutable("hyprctl") : QString();
-    m_roundingTimeout.setSingleShot(true);
-    m_roundingTimeout.setInterval(500);
-    connect(&m_roundingTimeout, &QTimer::timeout, &m_roundingProcess, &QProcess::kill);
-    connect(&m_roundingProcess, &QProcess::errorOccurred, this, [this] { m_roundingTimeout.stop(); });
-    connect(&m_roundingProcess, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        m_roundingTimeout.stop();
-        const auto value = QJsonDocument::fromJson(m_roundingProcess.readAllStandardOutput()).object().value("int");
-        if (code != 0 || status != QProcess::NormalExit || !value.isDouble() || value.toInt(-1) < 0)
-            return;
-        if (value.toInt() != m_radius) {
-            m_radius = value.toInt();
-            emit changed();
-        }
-    });
-    m_roundingPoll.setInterval(1000);
-    connect(&m_roundingPoll, &QTimer::timeout, this, &Theme::refreshRounding);
-    if (!m_hyprctl.isEmpty())
-        m_roundingPoll.start();
+    if (const QString running = qEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE"); hyprland.isEmpty() && directory.isEmpty() && !running.isEmpty())
+        m_hyprland = qEnvironmentVariable("XDG_RUNTIME_DIR") + "/hypr/" + running;
+    if (!m_hyprland.isEmpty()) {
+        connect(&m_events, &QLocalSocket::readyRead, this, [this] {
+            while (m_events.canReadLine())
+                if (m_events.readLine().startsWith("configreloaded")) refreshRounding();
+        });
+        m_events.connectToServer(m_hyprland + "/.socket2.sock", QIODevice::ReadOnly);
+    }
     reload();
 }
 
-Theme::~Theme() {
-    if (m_roundingProcess.state() != QProcess::NotRunning) {
-        m_roundingProcess.kill();
-        m_roundingProcess.waitForFinished(1000);
-    }
-}
-
+// Corners follow Hyprland's effective rounding, which themes and personal
+// overrides can both set, so ask it rather than reading its config.
 void Theme::refreshRounding() {
-    if (m_hyprctl.isEmpty() || m_roundingProcess.state() != QProcess::NotRunning)
-        return;
-    m_roundingProcess.start(m_hyprctl, {"-j", "getoption", "decoration:rounding"});
-    m_roundingTimeout.start();
+    if (m_hyprland.isEmpty()) return;
+    auto *asked = new QLocalSocket(this);
+    connect(asked, &QLocalSocket::connected, asked, [asked] { asked->write("j/getoption decoration:rounding"); });
+    connect(asked, &QLocalSocket::errorOccurred, asked, &QObject::deleteLater);
+    connect(asked, &QLocalSocket::disconnected, this, [this, asked] {
+        const auto value = QJsonDocument::fromJson(asked->readAll()).object().value("int");
+        if (value.toInt(-1) < 0 || value.toInt() == m_radius) return;
+        m_radius = value.toInt();
+        emit changed();
+    });
+    asked->connectToServer(m_hyprland + "/.socket.sock");
 }
 
 // Omarchy's default, Tokyo Night, stands in until the file holds a usable pair,
