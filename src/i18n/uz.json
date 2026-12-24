@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Saqlaganlaringiz bilan besh daqiqa",
   "Keep the connection": "Bogʻlanishni saqlash",
   "Strike it": "Oʻchirish",
-  "Hold a page beside what you read": "Oʻqiyotganingiz yonida sahifa tuting"
+  "Hold a page beside what you read": "Oʻqiyotganingiz yonida sahifa tuting",
+  "Keep what you read, and find it again from any app.": "Oʻqiganingizni saqlang va istalgan ilovadan qayta toping.",
+  "Highlight some words anywhere, then press %1.": "Istalgan joyda bir necha soʻzni belgilang, soʻng %1 ni bosing.",
+  "Set this key": "Bu tugmani oʻrnatish",
+  "Bring in what you already keep": "Allaqachon saqlaganlaringizni keltiring",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle yoki Readwise eksportini yoki qaydlar jildini shu yerga tashlang.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "U shu kompyuterda qoladi. Parchalaringizni sinxronlash uchun paneldan Noeisni ulang.",
+  "Brought in: %1": "Keltirildi: %1",
+  "Nothing to keep was found there.": "U yerda saqlaydigan narsa topilmadi."
 }

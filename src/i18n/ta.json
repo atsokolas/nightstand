@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "நீங்கள் வைத்திருப்பவற்றுடன் ஐந்து நிமிடங்கள்",
   "Keep the connection": "தொடர்பை வைத்திரு",
   "Strike it": "அடித்துவிடு",
-  "Hold a page beside what you read": "வாசிப்பதற்கு அருகில் ஒரு பக்கத்தை வை"
+  "Hold a page beside what you read": "வாசிப்பதற்கு அருகில் ஒரு பக்கத்தை வை",
+  "Keep what you read, and find it again from any app.": "படிப்பதை வைத்திருங்கள்; எந்தச் செயலியிலிருந்தும் மீண்டும் கண்டெடுங்கள்.",
+  "Highlight some words anywhere, then press %1.": "எங்கும் சில சொற்களைத் தேர்ந்தெடுத்து, %1 அழுத்துங்கள்.",
+  "Set this key": "இந்த விசையை அமை",
+  "Bring in what you already keep": "ஏற்கெனவே வைத்திருப்பதைக் கொண்டு வாருங்கள்",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle அல்லது Readwise ஏற்றுமதியையோ குறிப்புகள் கோப்புறையையோ இங்கே விடுங்கள்.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "இது இந்தக் கணினியிலேயே இருக்கும். உங்கள் பகுதிகளை ஒத்திசைக்க பட்டையில் Noeis-ஐ இணையுங்கள்.",
+  "Brought in: %1": "கொண்டு வந்தவை: %1",
+  "Nothing to keep was found there.": "வைத்திருக்க எதுவும் அங்கே கிடைக்கவில்லை."
 }

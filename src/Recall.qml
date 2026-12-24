@@ -36,7 +36,7 @@ Small {
     function choose(open) {
         const passage = recall.found[list.currentIndex]
         if (!passage) return
-        if (open) opened(passage.article, passage.id)
+        if (open) opened(passage.article, passage.id, passage.file || "")
         else pasted(recall.quote(list.currentIndex))
     }
 

@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Пет минути с това, което пазите",
   "Keep the connection": "Запазване на връзката",
   "Strike it": "Зачеркване",
-  "Hold a page beside what you read": "Дръжте страница до това, което четете"
+  "Hold a page beside what you read": "Дръжте страница до това, което четете",
+  "Keep what you read, and find it again from any app.": "Пазете прочетеното и го намирайте отново от всяко приложение.",
+  "Highlight some words anywhere, then press %1.": "Маркирайте думи където и да е, после натиснете %1.",
+  "Set this key": "Задаване на този клавиш",
+  "Bring in what you already keep": "Внесете това, което вече пазите",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Пуснете тук експорт от Kindle или Readwise, или папка с бележки.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Остава на този компютър. Свържете Noeis от лентата, за да синхронизирате пасажите си.",
+  "Brought in: %1": "Внесени: %1",
+  "Nothing to keep was found there.": "Там не е намерено нищо за пазене."
 }

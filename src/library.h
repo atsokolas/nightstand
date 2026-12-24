@@ -2,6 +2,7 @@
 
 #include "transport.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 #include <QSqlDatabase>
@@ -12,16 +13,23 @@
 // (so they open offline), where you stopped in each, which local files are
 // which Library sources, and an outbox of what you kept, inked or struck and
 // where you stopped, sent in order whenever Noeis can be reached. Each write is one
-// transaction, so a crash leaves the file whole.
+// transaction, so a crash leaves the file whole. What you keep with no
+// connection, or bring in from elsewhere, is held in a file beside those of
+// every connection, and shared with Noeis once there is one.
 class Library : public QObject {
     Q_OBJECT
     Q_PROPERTY(int waiting READ waiting NOTIFY waitingChanged)
+    Q_PROPERTY(bool alone READ alone CONSTANT)
 
 public:
-    explicit Library(Transport *transport, const QString &directory = {}, QObject *parent = nullptr);
+    // `scope` is the connection's own folder in the directory.
+    explicit Library(Transport *transport, const QString &directory = {}, const QString &scope = {}, QObject *parent = nullptr);
     ~Library() override;
 
     static QString defaultDirectory();
+    QString scoped() const { return m_scoped; }
+    // There was no connection when this began, so all of it stays here.
+    bool alone() const { return m_alone; }
 
     // Copies, keyed "nightstand" or by a piece's key; and every passage you keep.
     inline static const QString Passages = QStringLiteral("passages");
@@ -34,8 +42,9 @@ public:
     // Stops here, and tells Noeis when the piece is a Library source. Only the
     // latest place for a piece waits to be sent.
     void stop(const QString &key, const QString &article, const QJsonObject &place, int cursor);
-    // A passage to keep; `article` may be empty while its file is uploading.
-    void keep(const QString &key, const QString &article, const QJsonObject &passage);
+    // A passage to keep, from a piece of this title; `article` may be empty
+    // while its file is uploading, and both are for one that is held here.
+    void keep(const QString &key, const QString &article, const QJsonObject &passage, const QString &title = {});
     // Words from any app, into the Library as a source of their own, kept there with why.
     void jot(const QString &text, const QString &note, const QString &title);
     // A connection the piece made, inked or struck.
@@ -44,6 +53,17 @@ public:
 
     QString articleForFile(const QString &sha) const;
     void fileIsArticle(const QString &sha, const QString &article);
+
+    // Passages held here, as Noeis gives them. Each is known by its words and
+    // title: held again it is one passage, with whatever its note adds. Those
+    // from a folder of notes take the place of that folder's last.
+    // How many are new.
+    int hold(const QJsonArray &passages, const QString &source = {});
+    QJsonArray held(const QString &source = {}) const;
+    inline static const QString Notes = QStringLiteral("notes:");
+    // Sends what is held into the Library, but for your notes, which stay;
+    // answered at once when there is nothing to send, or nowhere.
+    void share(Transport::Done done = {});
 
     int waiting() const;
     void flush();
@@ -61,6 +81,8 @@ private:
     void enqueue(const QString &kind, const QString &key, const QString &article, const QJsonObject &body);
 
     Transport *m_transport;
+    const bool m_alone;
+    QString m_scoped;
     QSqlDatabase m_db;
     bool m_flushing = false;
     QTimer m_retry;

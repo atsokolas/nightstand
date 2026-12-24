@@ -1,37 +1,44 @@
 #include "library.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
 #include <QJsonDocument>
 #include <QSqlError>
 #include <QStandardPaths>
+#include <QTemporaryFile>
 #include <QUrl>
 #include <QUuid>
 
 static QString json(const QJsonObject &object) { return QJsonDocument(object).toJson(QJsonDocument::Compact); }
 static QJsonObject object(const QVariant &text) { return QJsonDocument::fromJson(text.toByteArray()).object(); }
 
-Library::Library(Transport *transport, const QString &directory, QObject *parent)
-    : QObject(parent), m_transport(transport) {
+Library::Library(Transport *transport, const QString &directory, const QString &scope, QObject *parent)
+    : QObject(parent), m_transport(transport), m_alone(!transport->connected()) {
     // What could not be sent is tried again on its own, while it waits.
     m_retry.setSingleShot(true);
     m_retry.setInterval(30000);
     connect(&m_retry, &QTimer::timeout, this, &Library::flush);
     const QString dir = directory.isEmpty() ? defaultDirectory() : directory;
-    QDir().mkpath(dir);
-    QFile::setPermissions(dir, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    m_scoped = QDir(dir).filePath(scope);
+    QDir().mkpath(m_scoped);
+    for (const auto &one : {dir, m_scoped}) QFile::setPermissions(one, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     m_db = QSqlDatabase::addDatabase("QSQLITE", QUuid::createUuid().toString());
-    m_db.setDatabaseName(dir + "/library.sqlite");
+    m_db.setDatabaseName(m_scoped + "/library.sqlite");
     m_db.open();
     QSqlQuery query(m_db);
+    query.prepare("ATTACH ? AS here");
+    query.addBindValue(dir + "/held.sqlite");
+    query.exec();
     for (const char *statement : {
              "PRAGMA journal_mode=WAL",
              "CREATE TABLE IF NOT EXISTS copies (key TEXT PRIMARY KEY, json TEXT NOT NULL, at INTEGER NOT NULL)",
              "CREATE TABLE IF NOT EXISTS places (key TEXT PRIMARY KEY, cursor INTEGER NOT NULL)",
              "CREATE TABLE IF NOT EXISTS files (sha TEXT PRIMARY KEY, article TEXT NOT NULL)",
              "CREATE TABLE IF NOT EXISTS outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,"
-             " key TEXT NOT NULL, article TEXT NOT NULL, body TEXT NOT NULL)"})
+             " key TEXT NOT NULL, article TEXT NOT NULL, body TEXT NOT NULL)",
+             "CREATE TABLE IF NOT EXISTS here.passages (id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL)"})
         query.exec(statement);
 }
 
@@ -80,18 +87,25 @@ void Library::stop(const QString &key, const QString &article, const QJsonObject
     run(m_db, "INSERT OR REPLACE INTO places (key, cursor) VALUES (?, ?)", {key, cursor});
     run(m_db, "DELETE FROM outbox WHERE kind = 'place' AND key = ?", {key});
     m_db.commit();
-    if (!place.isEmpty())
+    if (!place.isEmpty() && !m_alone)
         enqueue("place", key, article, place);
 }
 
 // What you keep is then more than the copy of it, which is made again when next asked for.
-void Library::keep(const QString &key, const QString &article, const QJsonObject &passage) {
+void Library::keep(const QString &key, const QString &article, const QJsonObject &passage, const QString &title) {
+    if (m_alone || key.isEmpty()) {
+        QJsonObject here = passage;
+        here["articleTitle"] = title;
+        hold({here}, key);
+        return;
+    }
     run(m_db, "UPDATE copies SET at = 0 WHERE key = ?", {Passages});
     enqueue("keep", key, article, passage);
 }
 
 // The passage waits for its source, which Noeis takes in once however often it is sent.
 void Library::jot(const QString &text, const QString &note, const QString &title) {
+    if (m_alone) return keep("", "", {{"text", text}, {"note", note}}, title);
     const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     keep(id, "", {{"text", text}, {"note", note}});
     enqueue("jot", id, id, {{"captureId", id}, {"text", text}, {"title", title}});
@@ -119,6 +133,76 @@ void Library::fileIsArticle(const QString &sha, const QString &article) {
     run(m_db, "UPDATE outbox SET article = ? WHERE key = ?", {article, "file:" + sha});
     m_db.commit();
     flush();
+}
+
+int Library::hold(const QJsonArray &passages, const QString &source) {
+    const auto many = [this] {
+        auto query = run(m_db, "SELECT COUNT(*) FROM here.passages");
+        return query.next() ? query.value(0).toInt() : 0;
+    };
+    m_db.transaction();
+    if (source.startsWith(Notes)) run(m_db, "DELETE FROM here.passages WHERE source = ?", {source});
+    const int before = many();
+    QSqlQuery put(m_db);
+    put.prepare("INSERT INTO here.passages (id, source, json) VALUES (:id, :source, :json) ON CONFLICT (id) DO UPDATE SET"
+                " json = json_set(json, '$.note', trim(coalesce(json ->> '$.note', '') || char(10) || (excluded.json ->> '$.note'), char(10)))"
+                " WHERE instr(coalesce(json ->> '$.note', ''), excluded.json ->> '$.note') = 0");
+    const QString now = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+    for (const auto &one : passages) {
+        QJsonObject passage = one.toObject();
+        const QString words = passage.value("articleTitle").toString() + '\0' + passage.value("text").toString();
+        const QString id = "here:" + QCryptographicHash::hash(words.toUtf8(), QCryptographicHash::Sha1).toHex();
+        passage["_id"] = id;
+        if (passage.value("createdAt").toString().isEmpty()) passage["createdAt"] = now;
+        put.bindValue(":id", id);
+        put.bindValue(":source", source.isNull() ? QString("") : source);
+        put.bindValue(":json", json(passage));
+        put.exec();
+    }
+    const int added = many() - before;
+    m_db.commit();
+    return added;
+}
+
+QJsonArray Library::held(const QString &source) const {
+    auto query = source.isEmpty() ? run(m_db, "SELECT json FROM here.passages")
+                                  : run(m_db, "SELECT json FROM here.passages WHERE source = ?", {source});
+    QJsonArray held;
+    while (query.next()) held.append(object(query.value(0)));
+    return held;
+}
+
+// As the CSV Readwise makes, which Noeis takes in by its sources and never twice.
+void Library::share(Transport::Done done) {
+    if (!done) done = [this](int status, const QJsonObject &reply) { if (status != 200) emit stuck(status, reply); };
+    if (!m_transport->connected()) return done(200, {});
+    static const QList<QPair<QString, QString>> columns{{"Highlight", "text"}, {"Book Title", "articleTitle"}, {"Book Author", "author"}, {"Note", "note"}, {"Highlighted at", "createdAt"}};
+    auto query = run(m_db, "SELECT id, json FROM here.passages WHERE source NOT LIKE ?", {Notes + '%'});
+    QStringList sent, rows{""};
+    for (const auto &column : columns) rows[0] += column.first + ',';
+    while (query.next()) {
+        const QJsonObject passage = object(query.value(1));
+        QString row;
+        for (const auto &column : columns) row += '"' + passage.value(column.second).toString().replace('"', "\"\"") + "\",";
+        sent.append(query.value(0).toString());
+        rows.append(row);
+    }
+    if (sent.isEmpty()) return done(200, {});
+    auto *file = new QTemporaryFile(QDir::tempPath() + "/noeis-XXXXXX.csv", this);
+    if (!file->open() || file->write(rows.join('\n').toUtf8()) < 0 || !file->flush()) {
+        file->deleteLater();
+        return done(0, {});
+    }
+    m_transport->upload(file->fileName(), [this, file, sent, done](int status, const QJsonObject &reply) {
+        file->deleteLater();
+        // Read as anything else, it is not there yet.
+        if (status != 200 || reply.value("format") != "readwise") return done(status, reply);
+        m_db.transaction();
+        for (const auto &id : sent) run(m_db, "DELETE FROM here.passages WHERE id = ?", {id});
+        run(m_db, "UPDATE copies SET at = 0 WHERE key = ?", {Passages});
+        m_db.commit();
+        done(status, reply);
+    });
 }
 
 int Library::waiting() const {

@@ -27,7 +27,9 @@
 
 #include "cli.h"
 #include "evening.h"
+#include "import.h"
 #include "instance.h"
+#include "key.h"
 #include "library.h"
 #include "model.h"
 #include "noeis.h"
@@ -86,9 +88,12 @@ public slots:
         m_library->jot(text, note.trimmed(), Model::shownIn(QJsonDocument::fromJson(m_from.readAllStandardOutput()).object()));
         m_window->close();
     }
-    void open(const QString &article, const QString &passage) {
-        if (!Instance::handOff({Instance::Piece + article + '/' + passage}))
-            QProcess::startDetached(QCoreApplication::applicationFilePath(), {"read", article, passage});
+    // The piece it is in, or the file here.
+    void open(const QString &article, const QString &passage, const QString &file) {
+        const bool piece = !article.isEmpty();
+        if (!piece && file.isEmpty()) return;
+        if (!Instance::handOff({piece ? Instance::Piece + article + '/' + passage : file}))
+            QProcess::startDetached(QCoreApplication::applicationFilePath(), piece ? QStringList{"read", article, passage} : QStringList{"open", file});
         m_window->close();
     }
 
@@ -120,7 +125,7 @@ static int smallWindow(QGuiApplication &app, const QString &name, Transport &tra
         QObject::connect(&instance, &Instance::asked, window, &QWindow::close);
 
         Hands hands(window, &library, recalling ? "hyprctl" : "");
-        QObject::connect(window, SIGNAL(opened(QString, QString)), &hands, SLOT(open(QString, QString)));
+        QObject::connect(window, SIGNAL(opened(QString, QString, QString)), &hands, SLOT(open(QString, QString, QString)));
         if (recalling) {
             // Wayland tells what is highlighted only to the window you are in.
             const auto hear = [&, window] {
@@ -194,8 +199,7 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Noeis noeis;
-    const QString directory = Library::defaultDirectory() + "/" + noeis.cacheScope();
-    Library library(&noeis, directory);
+    Library library(&noeis, {}, noeis.cacheScope());
 
     if (headless) {
         QTextStream out(stdout), err(stderr);
@@ -212,6 +216,7 @@ int main(int argc, char *argv[]) {
     PortalFilePicker picker;
     Reader reader(&noeis, &library, &picker);
 
+    Key key;
     PicturesFactory pictures;
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&pictures);
@@ -221,6 +226,8 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("sky", &sky);
     engine.rootContext()->setContextProperty("reader", &reader);
     engine.rootContext()->setContextProperty("library", &library);
+    engine.rootContext()->setContextProperty("nearby", library.alone() ? Import::nearby() : QVariantList());
+    engine.rootContext()->setContextProperty("key", &key);
     engine.rootContext()->setContextProperty("site", Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App));
     engine.load(QUrl("qrc:/Main.qml"));
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
@@ -232,7 +239,7 @@ int main(int argc, char *argv[]) {
         // A sign-out must neither submit a draft nor carry it to the next reader.
         const QByteArray draft = window->property("draft").toString().toUtf8();
         if (!draft.trimmed().isEmpty()) {
-            QTemporaryFile file(directory + "/unsent-note-XXXXXX.txt");
+            QTemporaryFile file(library.scoped() + "/unsent-note-XXXXXX.txt");
             // Linux can keep a temporary file anonymous until fileName() gives it a link.
             if (file.open() && file.write(draft) == draft.size() && file.flush() && !file.fileName().isEmpty())
                 file.setAutoRemove(false);
@@ -240,6 +247,11 @@ int main(int argc, char *argv[]) {
                 qWarning("Could not save the unsent note on this desktop.");
         }
         window->close();
+        // Now that there is a connection, the window comes back with it.
+        if (library.alone()) {
+            instance.leave();
+            QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+        }
     };
 
     // Full screen is reading undisturbed, however you came to it. Starting puts
@@ -266,7 +278,9 @@ int main(int argc, char *argv[]) {
             return;
         }
         if (asked.first().startsWith(Instance::Room)) {
-            const auto number = asked.first().mid(Instance::Room.size());
+            auto number = asked.first().mid(Instance::Room.size());
+            // Home is noeis.io's; with no account, the window's own is.
+            if (number == "1" && library.alone()) number = "0";
             if (!Instance::roomRequest({number}).isEmpty())
                 QMetaObject::invokeMethod(window, "visit", Q_ARG(QVariant, number.toInt()), Q_ARG(QVariant, QString()));
             return;

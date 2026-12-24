@@ -3,18 +3,30 @@
 Open Reading now and Up next in [Noeis](https://www.noeis.io), or a book
 from this machine, a paragraph at a time, keep the passages worth keeping,
 and see what each piece added to what you already keep, with every room of
-noeis.io along the top. An app for
+noeis.io along the top. What you keep comes back in any app, from one key, with
+or without an account. An app for
 [Omarchy](https://omarchy.org), in your theme and from the keyboard.
 
 ![Noeis with made-up essays: the reading list on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
 
+- **Start with no account.** It opens on one page, in your theme: a button sets
+  `Super+Alt+M`, and others bring in what you already keep, from the Obsidian
+  folders, Kindle and exports it finds on this desktop. Drop a Kindle's
+  `My Clippings.txt`, a Readwise CSV or a folder of Markdown on the window, or run
+  `nightstand import <path>`; bringing one in again adds only what is new. All of
+  it is kept and found on this desktop, and noeis.io is not loaded until you open
+  a room.
+- **Connect later.** Once you connect Noeis on the bar, the window reopens and
+  sends the passages you kept to your Library. Folders of notes stay on this
+  desktop, at most 20,000 paragraphs of each.
+
 It is Noeis in the launcher and `nightstand` on the command line, where `noeis`
-is the Noeis CLI. It uses the connection you approve in the Noeis mark on the
+is the Noeis CLI. With an account it uses the connection you approve in the Noeis mark on the
 Omarchy bar (the [Noeis plugin](https://github.com/atsokolas/omarchy-noeis)). It reads
 the token from `~/.config/noeis/omarchy.json` and never writes it; connect or
 sign out there and the window closes. Reopen it for the new connection.
 
-- **It opens on Home.** A piece opens in noeis.io's own reader, with all it
+- **With an account it opens on Home.** A piece opens in noeis.io's own reader, with all it
   has. Books and documents from this desktop open in the window's own reader,
   and so does a piece when noeis.io cannot be reached; Esc goes back to the room
   as you left it. `Ctrl+0` turns to that reader at any time.
@@ -126,6 +138,7 @@ nightstand room <0-9>  # 0 returns to the piece you are reading, 1–9 select a 
 nightstand read <article-id> [passage-id]
 nightstand recall [words]  # what you keep about them, or about what is highlighted
 nightstand recall --json <words>  # the same, answered as {"passages": [...]}
+nightstand import [path]   # a Kindle, Readwise or Markdown export; no path lists what is here
 nightstand quiet           # the next piece, undisturbed; again to come back
 nightstand desk            # the page you held last, and what was beside it
 nightstand gather          # makes the evening ready; exits 1 when there is nothing
@@ -164,7 +177,8 @@ bin/install    # makepkg -fsi: the binary, launcher entry and icon
 
 Each connection has its own private `~/.local/share/nightstand/<scope>/library.sqlite`
 with offline copies, places, file links and the outbox. The scope is a digest of
-the server and desktop token, or `local` for signed-out files. Sync before signing
+the server and desktop token, or `local` for signed-out places. What you keep
+with no account, and what you bring in, is in `held.sqlite` beside those folders. Sync before signing
 out. A new connection starts with a fresh cache. Older databases, including
 the previous unscoped `library.sqlite`, stay on disk and are never replayed
 under a new connection. If the connection changes while a note is open, the

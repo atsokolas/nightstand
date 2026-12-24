@@ -72,5 +72,13 @@
   "Five minutes with what you keep": "خمس دقائق مع ما تحفظه",
   "Keep the connection": "احتفظ بالصلة",
   "Strike it": "اشطبها",
-  "Hold a page beside what you read": "أبقِ صفحة بجانب ما تقرأ"
+  "Hold a page beside what you read": "أبقِ صفحة بجانب ما تقرأ",
+  "Keep what you read, and find it again from any app.": "احتفظ بما تقرأ، واعثر عليه مجددًا من أي تطبيق.",
+  "Highlight some words anywhere, then press %1.": "ظلّل بعض الكلمات في أي مكان، ثم اضغط %1.",
+  "Set this key": "عيّن هذا المفتاح",
+  "Bring in what you already keep": "أحضر ما تحفظه بالفعل",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "أفلت هنا ملفًا مصدّرًا من Kindle أو Readwise، أو مجلد ملاحظات.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "يبقى على هذا الجهاز. اربط Noeis من الشريط لمزامنة مقاطعك.",
+  "Brought in: %1": "أُحضر: %1",
+  "Nothing to keep was found there.": "لم يُعثر هناك على شيء لحفظه."
 }

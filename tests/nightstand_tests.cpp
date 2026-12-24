@@ -14,7 +14,9 @@
 #include "document.h"
 #include "evening.h"
 #include "filepicker.h"
+#include "import.h"
 #include "instance.h"
+#include "key.h"
 #include "library.h"
 #include "model.h"
 #include "noeis.h"
@@ -32,6 +34,7 @@ public:
     bool online = true, signedIn = true;
     QHash<QString, QPair<int, QJsonObject>> answers;
     QList<Sent> sent;
+    QByteArray uploaded;
 
     bool connected() const override { return signedIn; }
     void send(const QString &method, const QString &path, const QJsonObject &body, Done done) override {
@@ -39,7 +42,11 @@ public:
         const auto answer = online ? answers.value(method + " " + path, {404, {{"error", "Not found."}}}) : qMakePair(0, QJsonObject());
         QTimer::singleShot(0, this, [done, answer] { done(answer.first, answer.second); });
     }
-    void upload(const QString &, Done done) override { send("POST", "/api/import/files", {}, done); }
+    void upload(const QString &path, Done done) override {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly)) uploaded = file.readAll();
+        send("POST", "/api/import/files", {}, done);
+    }
     int count(const QString &method, const QString &path) const {
         return std::count_if(sent.begin(), sent.end(), [&](const Sent &s) { return s.method == method && s.path == path; });
     }
@@ -1060,7 +1067,135 @@ private slots:
         QCOMPARE(status, 401);
     }
 
-    void withoutAConnectionItSaysWhere() {
+    // With no account, what you keep is found by the same key, in the words it
+    // stands in and where it stands, and goes to Noeis once there is one.
+    void withoutAnAccountWhatYouKeepIsFound() {
+        QTemporaryDir dir;
+        write(dir.filePath("book.md"), "# A book of mine\n\nThe first paragraph sets the table.\n\nThe second asks for patience.\n");
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        {
+            Library library(&noeis, dir.path(), "local");
+            Reader reader(&noeis, &library);
+            reader.openFile(dir.filePath("book.md"));
+            QTRY_COMPARE(reader.length(), 2);
+            reader.step(1);
+            reader.keep();
+            reader.keep("Why it matters.");
+            library.jot("Wait for the fat pitch, and swing.", "", "Letters");
+            QCOMPARE(library.waiting(), 0);
+            QCOMPARE(reader.line(), QString("Kept, with your note."));
+            Recall recall(&noeis, &library);
+            QVERIFY(recall.ready());
+            recall.ask("Asking for some patience");                             // few passages, so no word is a common one
+            QCOMPARE(recall.found().size(), 1);
+            const auto found = recall.found()[0].toMap();
+            QCOMPARE(found["note"].toString(), QString("Why it matters."));     // kept twice, it is one passage
+            QCOMPARE(found["file"].toString(), dir.filePath("book.md"));
+            QCOMPARE(recall.quote(0), QString("“The second asks for patience.” — A book of mine"));
+            QVERIFY(noeis.sent.isEmpty());
+        }
+        {
+            Library library(&noeis, dir.path(), "local");
+            Reader reader(&noeis, &library);
+            reader.openFile(dir.filePath("book.md"));
+            QTRY_COMPARE(reader.kept(), QVariantList{1});                       // still marked where it stands
+            reader.shut();
+            QVERIFY(reader.index() < 0 && !reader.length() && reader.kept().isEmpty());
+        }
+        noeis.signedIn = true;
+        Library library(&noeis, dir.path(), "account");
+        const auto share = [&] { return Transport::awaited([&](Transport::Done done) { library.share(done); }).first; };
+        library.hold({QJsonObject{{"text", "A thought of mine about pitches."}}}, Library::Notes + "/vault");
+        noeis.answers["POST /api/import/files"] = {503, {}};
+        QCOMPARE(share(), 503);
+        QCOMPARE(library.held().size(), 3);                                     // not there yet, so still here
+        noeis.answers["POST /api/import/files"] = {200, {{"format", "readwise"}}};
+        QCOMPARE(share(), 200);
+        QCOMPARE(library.held().size(), 1);                                     // your notes stay
+        const auto many = noeis.sent.size();
+        QCOMPARE(share(), 200);
+        QCOMPARE(noeis.sent.size(), many);
+        // What was sent reads back as what was kept.
+        write(dir.filePath("sent.csv"), noeis.uploaded);
+        const auto back = Import::read(dir.filePath("sent.csv")).passages;
+        QCOMPARE(back.size(), 2);
+        QCOMPARE(back[0].toObject()["note"].toString(), QString("Why it matters."));
+        QCOMPARE(back[1].toObject()["text"].toString(), QString("Wait for the fat pitch, and swing."));
+    }
+
+    void whatYouKeptElsewhereComesIn() {
+        QTemporaryDir dir;
+        const auto path = [&](const char *name) { return dir.filePath(name); };
+        write(path("My Clippings.txt"), "\xEF\xBB\xBFOrigin (Darwin, Charles)\r\n- Your Highlight on page 12 | Location 170-172 | Added on Sunday, March 3, 2019 10:01:02 PM\r\n\r\nThere is grandeur in this view of life.\r\n==========\r\n"
+            "Origin (Darwin, Charles)\r\n- Your Note on page 12 | Location 172 | Added on Sunday, March 3, 2019 10:02:00 PM\r\n\r\nThe last line, read first.\r\n==========\r\n"
+            "Origin (Darwin, Charles)\r\n- Your Highlight on page 40 | Location 610-611 | Added on Monday, March 4, 2019 8:00:00 AM\r\n\r\nNatural selection acts\r\n==========\r\n"
+            "Origin (Darwin, Charles)\r\n- Your Highlight on page 40 | Location 610-613 | Added on Monday, March 4, 2019 8:00:30 AM\r\n\r\nNatural selection acts only by preservation.\r\n==========\r\n"
+            "Origin (Darwin, Charles)\r\n- Your Bookmark on page 50 | Location 700 | Added on Monday, March 4, 2019 9:00:00 AM\r\n\r\n\r\n==========\r\n"
+            "Meditations (Marcus Aurelius)\r\n- Highlight Loc. 1702-05 | Added on Tuesday, January 7, 2014, 07:15 AM\r\n\r\nThe impediment to action advances action.\r\n==========\r\n");
+        auto read = Import::read(path("My Clippings.txt"));
+        QCOMPARE(read.passages.size(), 3);
+        const auto first = read.passages[0].toObject();
+        QCOMPARE(first["articleTitle"].toString(), QString("Origin"));
+        QCOMPARE(first["author"].toString(), QString("Darwin, Charles"));
+        QCOMPARE(first["note"].toString(), QString("The last line, read first."));
+        QVERIFY(first["createdAt"].toString().startsWith("2019-03-0"));
+        QCOMPARE(read.passages[1].toObject()["text"].toString(), QString("Natural selection acts only by preservation."));
+        QVERIFY(read.passages[2].toObject()["createdAt"].toString().startsWith("2014-01-0"));
+
+        write(path("readwise-data.csv"), "Highlight,Book Title,Book Author,Note,Highlighted at\n\"He said \"\"wait\"\", twice,\nand waited.\",Letters,Buffett,Mine.,2020-01-01 10:00:00+00:00\n\n");
+        read = Import::read(path("readwise-data.csv"));
+        QCOMPARE(read.passages.size(), 1);
+        QCOMPARE(read.passages[0].toObject()["text"].toString(), QString("He said \"wait\", twice, and waited."));
+        QCOMPARE(read.passages[0].toObject()["createdAt"].toString(), QString("2020-01-01T10:00:00Z"));
+
+        QDir(dir.path()).mkpath("vault/.obsidian");
+        write(path("vault/.obsidian/hidden.md"), "This is hidden and nobody asked for it to be read at all.");
+        write(path("vault/Slow.md"), "---\ntags: [x]\n---\n# Slow\n\nSlow reading is **not** a speed, it is a way of [[Walden|staying]].\n\n- Short\n- A [good essay](https://e.com) on attention and what it costs you\n");
+        read = Import::read(path("vault"));
+        QCOMPARE(read.passages.size(), 2);
+        QCOMPARE(read.passages[0].toObject()["text"].toString(), QString("Slow reading is not a speed, it is a way of staying."));
+        QCOMPARE(read.passages[1].toObject()["text"].toString(), QString("A good essay on attention and what it costs you"));
+
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        Library library(&noeis, dir.path());
+        QCOMPARE(library.hold(read.passages, read.source), 2);
+        read.passages.removeAt(0);
+        library.hold(read.passages, read.source);
+        QCOMPARE(library.held().size(), 1);                                    // the folder as it now stands
+        QVERIFY(!Import::readable(path("vault/Slow.md")));                     // which is a document, to be opened
+        QString out, err;
+        QTextStream o(&out), e(&err);
+        QCOMPARE(Cli::run({"nightstand", "import", path("My Clippings.txt")}, noeis, library, o, e), 0);
+        QCOMPARE(Cli::run({"nightstand", "import", path("My Clippings.txt")}, noeis, library, o, e), 0);
+        QCOMPARE(library.held().size(), 4);                                    // and none of it twice
+        QCOMPARE(Cli::run({"nightstand", "import", path("nowhere.csv")}, noeis, library, o, e), 1);
+    }
+
+    void theKeyIsSetOnceAndOnlyWhenFree() {
+        QTemporaryDir dir;
+        const auto before = qgetenv("XDG_CONFIG_HOME");
+        auto restore = qScopeGuard([&] { before.isNull() ? qunsetenv("XDG_CONFIG_HOME") : qputenv("XDG_CONFIG_HOME", before); });
+        qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
+        const auto path = qgetenv("PATH");
+        qputenv("PATH", "");                                                   // no hyprctl: this desktop is left alone
+        auto back = qScopeGuard([&] { qputenv("PATH", path); });
+        QDir().mkpath(dir.filePath("hypr"));
+        Key key;
+        QVERIFY(!key.free());                                                  // no bindings of Omarchy's to add to
+        write(Key::path(), "o.bind(\"SUPER + ALT + M\", \"Music\", \"cliamp\")\n");
+        QVERIFY(!key.free());
+        write(Key::path(), "-- Yours");
+        key.bind();
+        key.bind();
+        QVERIFY(key.set() && !key.free());
+        QFile file(Key::path());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("-- Yours\no.bind(\"SUPER + ALT + M\", \"What you keep\", \"nightstand recall\")\n"));
+    }
+
+    void withoutAConnectionNothingIsAsked() {
         QTemporaryDir dir;
         FakeNoeis noeis;
         noeis.signedIn = false;
@@ -1070,7 +1205,6 @@ private slots:
         reader.start();
         reader.openPiece("old");
         QVERIFY(reader.rows().isEmpty());
-        QVERIFY(reader.line().contains("Noeis mark on the bar"));
         QVERIFY(noeis.sent.isEmpty());
     }
 

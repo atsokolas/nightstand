@@ -71,8 +71,11 @@ public:
     // Reading, from the copy kept here at once, then from Noeis.
     Q_INVOKABLE void start();
     Q_INVOKABLE void refreshReading();
-    // A file from this machine, read here and brought into your Library.
+    // A file from this machine, read here and brought into your Library; or
+    // what you kept elsewhere, as Import reads it.
     Q_INVOKABLE void openFile(const QString &path);
+    // Nothing open, as when it began.
+    Q_INVOKABLE void shut();
     // A piece by its id, at a passage you kept if one is named.
     Q_INVOKABLE bool openPiece(const QString &article, const QString &passage = {});
     // The desktop's file chooser, for a book to open.
@@ -136,6 +139,7 @@ private:
     int connection() const;
     void readViews();
     void askView(int view);
+    void bringIn(const QString &path);
     void upload(const QString &sha, const QString &file);
     void prefetch(int from, int seq);
     void setCursor(int cursor);
@@ -150,7 +154,7 @@ private:
     QList<Entry> m_opened, m_reading;
     QList<Entry> entries() const { return m_opened + m_reading; }
     bool m_noting = false;
-    int m_index = 0;
+    int m_index = -1;
     int m_seq = 0;
     int m_readingSeq = 0;
     QString m_shown;

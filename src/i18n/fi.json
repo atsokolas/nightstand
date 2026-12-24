@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Viisi minuuttia säilyttämäsi parissa",
   "Keep the connection": "Säilytä yhteys",
   "Strike it": "Yliviivaa",
-  "Hold a page beside what you read": "Pidä sivu lukemasi vieressä"
+  "Hold a page beside what you read": "Pidä sivu lukemasi vieressä",
+  "Keep what you read, and find it again from any app.": "Säilytä lukemasi ja löydä se uudelleen mistä tahansa sovelluksesta.",
+  "Highlight some words anywhere, then press %1.": "Korosta missä tahansa muutama sana ja paina %1.",
+  "Set this key": "Aseta tämä näppäin",
+  "Bring in what you already keep": "Tuo se, mitä jo säilytät",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Pudota tähän Kindlen tai Readwisen vienti tai muistiinpanokansio.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Se pysyy tällä koneella. Yhdistä Noeis palkista, niin kohtasi synkronoidaan.",
+  "Brought in: %1": "Tuotu: %1",
+  "Nothing to keep was found there.": "Sieltä ei löytynyt säilytettävää."
 }

@@ -46,11 +46,11 @@ const QDBusArgument &operator>>(const QDBusArgument &argument, Filter &filter) {
     return argument;
 }
 
-// What nightstand reads, the same kinds Document opens.
+// What nightstand reads, the same kinds Document opens and Import brings in.
 Filter books() {
     return {QCoreApplication::translate("PortalFilePicker", "Books and documents"),
             {{1, "application/epub+zip"}, {1, "application/pdf"}, {1, "text/markdown"},
-             {0, "*.epub"}, {0, "*.pdf"}, {0, "*.md"}, {0, "*.markdown"}, {0, "*.txt"}}};
+             {0, "*.epub"}, {0, "*.pdf"}, {0, "*.md"}, {0, "*.markdown"}, {0, "*.txt"}, {0, "*.csv"}}};
 }
 
 QByteArray folder() {

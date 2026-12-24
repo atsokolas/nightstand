@@ -9,7 +9,8 @@
 
 constexpr int FreshSecs = 10 * 60;
 constexpr int Shown = 12;
-// A word in more than one passage in this many says nothing about any of them.
+// A word in more than one passage in this many, and in more than this many,
+// says nothing about any of them.
 constexpr int Common = 8;
 // How much each word shared with the question on your desk adds to a passage.
 constexpr double Leaning = 1.25;
@@ -24,6 +25,8 @@ Recall::Recall(Transport *transport, Library *library, QObject *parent)
     learn(library->cached(Library::Passages));
     if (library->age(Library::Passages) >= FreshSecs) refresh();
 }
+
+bool Recall::ready() const { return !m_passages.isEmpty() || m_library->alone() || m_library->age(Library::Passages) < FreshSecs; }
 
 void Recall::refresh() {
     if (!m_transport->connected()) return;
@@ -45,6 +48,7 @@ void Recall::renew() {
 
 void Recall::learn(const QJsonObject &reply) {
     m_passages = reply.value("items").toArray();
+    for (const auto &held : m_library->held()) m_passages.append(held);
     m_index.clear();
     m_lengths.clear();
     for (int at = 0; at < m_passages.size(); ++at) {
@@ -77,6 +81,7 @@ QJsonObject Recall::again(const QStringList &met) const {
 
 QList<int> Recall::nearest(const QString &words, int many, const Allowed &allowed) const {
     const QStringList stems = Model::stems(words);
+    const auto common = [this](const QList<int> &at) { return at.size() > qMax(Common, int(m_passages.size() / Common)); };
     QHash<int, double> scores;
     QHash<int, int> shared;
     int telling = 0;
@@ -90,7 +95,7 @@ QList<int> Recall::nearest(const QString &words, int many, const Allowed &allowe
             std::sort(at.begin(), at.end());
             at.erase(std::unique(at.begin(), at.end()), at.end());
         }
-        if (at.isEmpty() || (stems.size() > 1 && at.size() > m_passages.size() / Common)) continue;
+        if (at.isEmpty() || (stems.size() > 1 && common(at))) continue;
         ++telling;
         const double weight = std::log(1 + double(m_passages.size()) / at.size());
         for (const int passage : std::as_const(at)) {
@@ -99,7 +104,7 @@ QList<int> Recall::nearest(const QString &words, int many, const Allowed &allowe
         }
     }
     for (const auto &stem : Model::stems(m_desk))
-        if (const auto at = m_index.constFind(stem); at != m_index.cend() && at->size() <= m_passages.size() / Common)
+        if (const auto at = m_index.constFind(stem); at != m_index.cend() && !common(*at))
             for (const int passage : *at)
                 if (scores.contains(passage)) scores[passage] *= Leaning;
     // One shared word is a coincidence when several were asked about.
@@ -122,7 +127,7 @@ void Recall::ask(const QString &words) {
 
 QVariantMap Recall::shown(const QJsonObject &passage) {
     const QDate on = QDateTime::fromString(passage.value("createdAt").toString(), Qt::ISODate).toLocalTime().date();
-    return {{"id", passage.value("_id")}, {"article", passage.value("articleId")},
+    return {{"id", passage.value("_id")}, {"article", passage.value("articleId").toString()}, {"file", passage.value("file").toString()},
             {"text", Model::clip(passage.value("text").toString(), Model::BlockChars)},
             {"note", Model::clip(passage.value("note").toString(), Model::QuoteChars)},
             {"title", Model::clip(passage.value("articleTitle").toString(), Model::TitleChars)},

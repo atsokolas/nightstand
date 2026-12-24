@@ -23,7 +23,8 @@ public:
     // The passages that share the most of the rarer words, best first. Asked
     // nothing, those for the question on your desk, which it leans to besides.
     QVariantList found() const { return m_found; }
-    bool ready() const { return !m_passages.isEmpty(); }
+    // Whether what you keep is known, though it may be nothing yet.
+    bool ready() const;
     QString desk() const { return m_desk; }
 
     // Waits for what you keep now; `ask` alone never waits.

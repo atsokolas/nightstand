@@ -1,12 +1,12 @@
 #include "cli.h"
 #include "evening.h"
+#include "import.h"
 #include "model.h"
 #include "recall.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QDir>
-#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -17,7 +17,7 @@
 namespace Cli {
 
 bool handles(const QStringList &arguments) {
-    static const QStringList commands{"next", "keep", "gather", "skill"};
+    static const QStringList commands{"next", "keep", "gather", "import", "skill"};
     return commands.contains(arguments.value(0)) || (arguments.value(0) == "recall" && arguments.contains("--json"));
 }
 
@@ -33,15 +33,8 @@ static int fail(QTextStream &err, const QString &problem) {
 }
 
 static int next(bool asJson, Transport &transport, Library &library, QTextStream &out, QTextStream &err) {
-    int status = -1;
-    QJsonObject reply;
-    QEventLoop loop;
-    transport.send("GET", Model::ReadingPath, {}, [&](int s, const QJsonObject &r) {
-        status = s;
-        reply = r;
-        loop.quit();
-    });
-    if (status < 0) loop.exec();
+    if (!transport.connected()) return fail(err, tr("Connect from the Noeis mark on the bar first."));
+    auto [status, reply] = Transport::awaited([&](Transport::Done done) { transport.send("GET", Model::ReadingPath, {}, done); });
     if (status == 200)
         library.cache("reading", reply);
     else if (status == 0 && !library.cached("reading").isEmpty())
@@ -68,6 +61,7 @@ static int next(bool asJson, Transport &transport, Library &library, QTextStream
 // Kept through the outbox, as the window keeps, so a passage that cannot be
 // sent now is sent later rather than lost.
 static int keep(const QCommandLineParser &parser, bool asJson, Library &library, QTextStream &out, QTextStream &err) {
+    if (library.alone()) return fail(err, tr("Connect from the Noeis mark on the bar first."));
     const QStringList positional = parser.positionalArguments();
     const QString article = positional.value(1), text = Model::clip(parser.value("text"), Model::BlockChars);
     if (article.isEmpty() || text.size() < Model::PassageChars)
@@ -99,7 +93,7 @@ static int recall(const QString &words, Transport &transport, Library &library, 
     QJsonArray passages;
     for (const auto &found : recall.found()) {
         QJsonObject passage = QJsonObject::fromVariantMap(found.toMap());
-        passage["url"] = Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + Model::articlePath(passage.value("article").toString(), passage.value("id").toString());
+        if (!passage.value("article").toString().isEmpty()) passage["url"] = Model::httpsOr(qEnvironmentVariable("NOEIS_APP_URL"), Model::App) + Model::articlePath(passage.value("article").toString(), passage.value("id").toString());
         passages.append(passage);
     }
     if (!recall.ready()) return fail(err, Model::problem(0));
@@ -115,6 +109,19 @@ static int gather(Transport &transport, Library &library, QTextStream &out) {
     evening.gather(transport, recall);
     if (evening.card().isEmpty()) return 1;
     out << tr("Five minutes with what you keep") << "\n";
+    return 0;
+}
+
+// What you kept elsewhere, held here, and in the Library too when connected.
+static int import(const QString &path, Library &library, QTextStream &out, QTextStream &err) {
+    if (path.isEmpty()) {
+        for (const auto &one : Import::nearby()) out << one.toMap().value("name").toString() << "\t" << one.toMap().value("path").toString() << "\n";
+        return 0;
+    }
+    const auto read = Import::read(path);
+    if (read.passages.isEmpty()) return fail(err, tr("Nothing to keep was found there."));
+    out << tr("Brought in: %1").arg(library.hold(read.passages, read.source)) << "\n";
+    if (const auto [status, reply] = Transport::awaited([&](Transport::Done done) { library.share(done); }); status != 200) return fail(err, Model::problem(status, reply));
     return 0;
 }
 
@@ -142,13 +149,12 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
 
     if (command == "skill")
         return positional.value(1) == "install" ? installSkill(out, err) : fail(err, QStringLiteral("Usage: nightstand skill install"));
-    if (!transport.connected())
-        return fail(err, tr("Connect from the Noeis mark on the bar first."));
     if (command == "next") return next(asJson, transport, library, out, err);
     if (command == "recall") return recall(positional.mid(1).join(' '), transport, library, out, err);
+    if (command == "import") return import(positional.value(1), library, out, err);
     if (command == "gather") return gather(transport, library, out);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | skill install"));
+    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | import [path] | skill install"));
 }
 
 }

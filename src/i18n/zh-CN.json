@@ -67,5 +67,13 @@
   "Five minutes with what you keep": "与你留下的内容相处五分钟",
   "Keep the connection": "保留关联",
   "Strike it": "划掉",
-  "Hold a page beside what you read": "在阅读旁边放一页"
+  "Hold a page beside what you read": "在阅读旁边放一页",
+  "Keep what you read, and find it again from any app.": "留下你读过的，在任何应用里都能再找到。",
+  "Highlight some words anywhere, then press %1.": "在任何地方选中一些文字，然后按 %1。",
+  "Set this key": "设置此按键",
+  "Bring in what you already keep": "带来你已经留下的内容",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "把 Kindle 或 Readwise 的导出文件，或笔记文件夹拖到这里。",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "内容留在这台电脑上。在栏上连接 Noeis 即可同步你的段落。",
+  "Brought in: %1": "已带入：%1",
+  "Nothing to keep was found there.": "那里没有可保留的内容。"
 }

@@ -5,8 +5,8 @@ import QtQuick.Controls.Material
 // A small window over whatever you are doing, in the theme. Its size is fixed,
 // so Hyprland floats it.
 ApplicationWindow {
-    // A piece to read, at a passage of it.
-    signal opened(string article, string passage)
+    // A piece to read, at a passage of it, or the file here it is from.
+    signal opened(string article, string passage, string file)
 
     title: "Noeis"
     width: 720

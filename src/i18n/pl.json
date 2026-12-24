@@ -70,5 +70,13 @@
   "Five minutes with what you keep": "Pięć minut z tym, co przechowujesz",
   "Keep the connection": "Zachowaj powiązanie",
   "Strike it": "Skreśl",
-  "Hold a page beside what you read": "Trzymaj stronę obok tego, co czytasz"
+  "Hold a page beside what you read": "Trzymaj stronę obok tego, co czytasz",
+  "Keep what you read, and find it again from any app.": "Zachowuj to, co czytasz, i odnajduj to z każdej aplikacji.",
+  "Highlight some words anywhere, then press %1.": "Zaznacz gdziekolwiek kilka słów i naciśnij %1.",
+  "Set this key": "Ustaw ten klawisz",
+  "Bring in what you already keep": "Przenieś to, co już przechowujesz",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Upuść tu eksport z Kindle lub Readwise albo folder z notatkami.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Zostaje na tym komputerze. Połącz Noeis na pasku, aby zsynchronizować fragmenty.",
+  "Brought in: %1": "Przeniesiono: %1",
+  "Nothing to keep was found there.": "Nie było tam nic do zachowania."
 }

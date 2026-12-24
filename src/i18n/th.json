@@ -67,5 +67,13 @@
   "Five minutes with what you keep": "ห้านาทีกับสิ่งที่คุณเก็บไว้",
   "Keep the connection": "เก็บความเชื่อมโยงไว้",
   "Strike it": "ขีดออก",
-  "Hold a page beside what you read": "วางหน้าไว้ข้างสิ่งที่คุณอ่าน"
+  "Hold a page beside what you read": "วางหน้าไว้ข้างสิ่งที่คุณอ่าน",
+  "Keep what you read, and find it again from any app.": "เก็บสิ่งที่คุณอ่าน แล้วหาเจออีกครั้งจากแอปใดก็ได้",
+  "Highlight some words anywhere, then press %1.": "เลือกคำที่ใดก็ได้ แล้วกด %1",
+  "Set this key": "ตั้งปุ่มนี้",
+  "Bring in what you already keep": "นำสิ่งที่คุณเก็บไว้แล้วเข้ามา",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "วางไฟล์ส่งออกจาก Kindle หรือ Readwise หรือโฟลเดอร์บันทึกที่นี่",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "ทุกอย่างอยู่ในเครื่องนี้ เชื่อมต่อ Noeis บนแถบเพื่อซิงค์ข้อความของคุณ",
+  "Brought in: %1": "นำเข้าแล้ว: %1",
+  "Nothing to keep was found there.": "ไม่พบสิ่งที่จะเก็บที่นั่น"
 }

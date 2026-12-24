@@ -70,5 +70,13 @@
   "Five minutes with what you keep": "Пять минут с тем, что вы храните",
   "Keep the connection": "Сохранить связь",
   "Strike it": "Вычеркнуть",
-  "Hold a page beside what you read": "Держать страницу рядом с чтением"
+  "Hold a page beside what you read": "Держать страницу рядом с чтением",
+  "Keep what you read, and find it again from any app.": "Храните прочитанное и находите его снова из любого приложения.",
+  "Highlight some words anywhere, then press %1.": "Выделите где угодно несколько слов и нажмите %1.",
+  "Set this key": "Назначить эту клавишу",
+  "Bring in what you already keep": "Перенесите то, что уже храните",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Перетащите сюда экспорт из Kindle или Readwise либо папку с заметками.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Всё остаётся на этом компьютере. Подключите Noeis на панели, чтобы синхронизировать отрывки.",
+  "Brought in: %1": "Перенесено: %1",
+  "Nothing to keep was found there.": "Там не нашлось ничего, что можно сохранить."
 }

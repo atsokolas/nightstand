@@ -70,5 +70,13 @@
   "Five minutes with what you keep": "П’ять хвилин із тим, що ви зберігаєте",
   "Keep the connection": "Зберегти зв’язок",
   "Strike it": "Викреслити",
-  "Hold a page beside what you read": "Тримати сторінку поруч із читанням"
+  "Hold a page beside what you read": "Тримати сторінку поруч із читанням",
+  "Keep what you read, and find it again from any app.": "Зберігайте прочитане й знаходьте його знову з будь-якої програми.",
+  "Highlight some words anywhere, then press %1.": "Виділіть будь-де кілька слів і натисніть %1.",
+  "Set this key": "Призначити цю клавішу",
+  "Bring in what you already keep": "Перенесіть те, що вже зберігаєте",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Перетягніть сюди експорт із Kindle чи Readwise або теку з нотатками.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Усе лишається на цьому комп’ютері. Під’єднайте Noeis на панелі, щоб синхронізувати уривки.",
+  "Brought in: %1": "Перенесено: %1",
+  "Nothing to keep was found there.": "Там не знайшлося нічого для збереження."
 }

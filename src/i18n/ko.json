@@ -67,5 +67,13 @@
   "Five minutes with what you keep": "남긴 것과 함께하는 5분",
   "Keep the connection": "연결 유지",
   "Strike it": "지우기",
-  "Hold a page beside what you read": "읽는 글 옆에 페이지 두기"
+  "Hold a page beside what you read": "읽는 글 옆에 페이지 두기",
+  "Keep what you read, and find it again from any app.": "읽은 것을 남기고, 어떤 앱에서든 다시 찾으세요.",
+  "Highlight some words anywhere, then press %1.": "어디서든 단어를 선택한 뒤 %1을(를) 누르세요.",
+  "Set this key": "이 키 설정",
+  "Bring in what you already keep": "이미 남긴 것 가져오기",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle이나 Readwise 내보내기 파일, 또는 노트 폴더를 여기에 놓으세요.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "이 데스크톱에 남습니다. 구절을 동기화하려면 막대에서 Noeis를 연결하세요.",
+  "Brought in: %1": "가져옴: %1",
+  "Nothing to keep was found there.": "남길 것을 찾지 못했습니다."
 }

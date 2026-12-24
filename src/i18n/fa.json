@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "پنج دقیقه با آنچه نگه داشته‌اید",
   "Keep the connection": "نگه داشتن پیوند",
   "Strike it": "خط زدن",
-  "Hold a page beside what you read": "صفحه‌ای را کنار آنچه می‌خوانید نگه دارید"
+  "Hold a page beside what you read": "صفحه‌ای را کنار آنچه می‌خوانید نگه دارید",
+  "Keep what you read, and find it again from any app.": "آنچه می‌خوانید نگه دارید و از هر برنامه‌ای دوباره پیدایش کنید.",
+  "Highlight some words anywhere, then press %1.": "هر جا چند واژه را برجسته کنید و سپس %1 را بزنید.",
+  "Set this key": "تنظیم این کلید",
+  "Bring in what you already keep": "آنچه را از پیش نگه داشته‌اید بیاورید",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "خروجی Kindle یا Readwise یا پوشه‌ای از یادداشت‌ها را اینجا رها کنید.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "روی همین رایانه می‌ماند. برای همگام‌سازی بخش‌هایتان، Noeis را از نوار وصل کنید.",
+  "Brought in: %1": "آورده شد: %1",
+  "Nothing to keep was found there.": "چیزی برای نگه داشتن آنجا پیدا نشد."
 }

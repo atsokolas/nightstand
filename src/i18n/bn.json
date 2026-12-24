@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "আপনার রাখা বিষয়ের সঙ্গে পাঁচ মিনিট",
   "Keep the connection": "সংযোগটি রাখুন",
   "Strike it": "কেটে দিন",
-  "Hold a page beside what you read": "যা পড়ছেন তার পাশে একটি পৃষ্ঠা রাখুন"
+  "Hold a page beside what you read": "যা পড়ছেন তার পাশে একটি পৃষ্ঠা রাখুন",
+  "Keep what you read, and find it again from any app.": "যা পড়েন তা রাখুন, আর যেকোনো অ্যাপ থেকে আবার খুঁজে নিন।",
+  "Highlight some words anywhere, then press %1.": "যেকোনো জায়গায় কিছু শব্দ হাইলাইট করুন, তারপর %1 চাপুন।",
+  "Set this key": "এই কী সেট করুন",
+  "Bring in what you already keep": "যা আগে থেকেই রেখেছেন তা আনুন",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle বা Readwise-এর এক্সপোর্ট, অথবা নোটের ফোল্ডার এখানে ফেলুন।",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "এটি এই ডেস্কটপেই থাকে। আপনার অংশগুলো সিঙ্ক করতে বার থেকে Noeis সংযুক্ত করুন।",
+  "Brought in: %1": "আনা হয়েছে: %1",
+  "Nothing to keep was found there.": "সেখানে রাখার মতো কিছু পাওয়া যায়নি।"
 }

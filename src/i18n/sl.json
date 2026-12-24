@@ -70,5 +70,13 @@
   "Five minutes with what you keep": "Pet minut s tem, kar hranite",
   "Keep the connection": "Ohrani povezavo",
   "Strike it": "Prečrtaj",
-  "Hold a page beside what you read": "Drži stran ob tem, kar bereš"
+  "Hold a page beside what you read": "Drži stran ob tem, kar bereš",
+  "Keep what you read, and find it again from any app.": "Ohranite, kar berete, in to znova najdite iz katere koli aplikacije.",
+  "Highlight some words anywhere, then press %1.": "Kjer koli označite nekaj besed in pritisnite %1.",
+  "Set this key": "Nastavi to tipko",
+  "Bring in what you already keep": "Prinesite, kar že hranite",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Sem spustite izvoz iz Kindla ali Readwisa ali mapo z zapiski.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Ostane na tem računalniku. Za sinhronizacijo odlomkov povežite Noeis v vrstici.",
+  "Brought in: %1": "Preneseno: %1",
+  "Nothing to keep was found there.": "Tam ni bilo ničesar za hranjenje."
 }

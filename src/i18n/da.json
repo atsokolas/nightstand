@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Fem minutter med det, du gemmer",
   "Keep the connection": "Behold forbindelsen",
   "Strike it": "Stryg den",
-  "Hold a page beside what you read": "Hold en side ved siden af det, du læser"
+  "Hold a page beside what you read": "Hold en side ved siden af det, du læser",
+  "Keep what you read, and find it again from any app.": "Gem det, du læser, og find det igen fra enhver app.",
+  "Highlight some words anywhere, then press %1.": "Markér nogle ord hvor som helst, og tryk så på %1.",
+  "Set this key": "Indstil denne tast",
+  "Bring in what you already keep": "Hent det, du allerede gemmer",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Slip en eksport fra Kindle eller Readwise her, eller en mappe med noter.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Det bliver på denne computer. Forbind Noeis på linjen for at synkronisere dine afsnit.",
+  "Brought in: %1": "Hentet: %1",
+  "Nothing to keep was found there.": "Der var intet at gemme."
 }

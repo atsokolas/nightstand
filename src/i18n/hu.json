@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Öt perc azzal, amit megtartottál",
   "Keep the connection": "Kapcsolat megtartása",
   "Strike it": "Áthúzás",
-  "Hold a page beside what you read": "Egy oldal az olvasmányod mellett"
+  "Hold a page beside what you read": "Egy oldal az olvasmányod mellett",
+  "Keep what you read, and find it again from any app.": "Tartsd meg, amit olvasol, és találd meg újra bármelyik alkalmazásból.",
+  "Highlight some words anywhere, then press %1.": "Jelölj ki bárhol néhány szót, majd nyomd meg: %1.",
+  "Set this key": "Billentyű beállítása",
+  "Bring in what you already keep": "Hozd be, amit már megtartottál",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Húzz ide egy Kindle- vagy Readwise-exportot, vagy egy jegyzetmappát.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Ezen a gépen marad. A részletek szinkronizálásához csatlakoztasd a Noeist a sávon.",
+  "Brought in: %1": "Behozva: %1",
+  "Nothing to keep was found there.": "Nem volt ott semmi megtartani való."
 }

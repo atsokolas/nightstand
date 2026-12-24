@@ -31,6 +31,7 @@ public:
     // False when no window is listening, so this one should be it.
     static bool handOff(const QStringList &asked, const QString &name = defaultName("nightstand"));
     bool listen();
+    void leave() { m_server.close(); }
 
 signals:
     // What to open, or nothing: just come forward.

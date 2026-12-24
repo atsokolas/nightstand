@@ -44,6 +44,7 @@ ApplicationWindow {
     readonly property int rooms: 9
     property int place: 0
     readonly property bool reading: place === 0
+    readonly property bool welcoming: library.alone && reader.index < 0
     // The room you are in, or read from and go back to.
     readonly property int here: room.item ? placeOf(room.item.path) || 1 : 1
 
@@ -160,7 +161,7 @@ ApplicationWindow {
         ["Ctrl+O", qsTr("Open a book or document")],
         ["1–" + rooms, places.slice(1, rooms + 1).map(one => one.name).join(", ")],
         ["Ctrl+0", qsTr("Reading")],
-        ["Esc", places[here].name],
+        ["Esc", places[library.alone ? 0 : here].name],
         ["q", qsTr("Quit")],
         ["?", qsTr("These keys")]
     ]
@@ -211,7 +212,7 @@ ApplicationWindow {
     ReadingKey { sequences: ["K", "Up"]; onActivated: { reader.step(-1); win.reveal() } }
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
-    ReadingKey { sequences: ["Space", "PgDown"]; onActivated: flick.page(1) }
+    ReadingKey { sequences: ["Space", "PgDown"]; enabled: win.keyed && !win.welcoming; onActivated: flick.page(1) }
     ReadingKey { sequences: ["Shift+Space", "PgUp"]; onActivated: flick.page(-1) }
     ReadingKey { sequences: ["/", "Ctrl+F"]; onActivated: { win.finding = true; find.forceActiveFocus() } }
     ReadingKey { sequence: "S"; onActivated: reader.pickSentence() }
@@ -247,7 +248,7 @@ ApplicationWindow {
         }
     }
     ReadingKey { sequence: "?"; onActivated: win.help = !win.help }
-    ReadingKey { sequence: "Escape"; onActivated: win.help ? win.help = false : reader.pickedTo ? reader.pick(0, 0) : win.visit(win.here) }
+    ReadingKey { sequence: "Escape"; onActivated: win.help ? win.help = false : reader.pickedTo ? reader.pick(0, 0) : library.alone && !win.welcoming ? reader.shut() : win.visit(win.here) }
     ReadingKey { sequence: "Q"; onActivated: win.close() }
 
     // The paragraph you are on sits a third of the way down the page.
@@ -457,6 +458,7 @@ ApplicationWindow {
 
         // Paper under the words, as on noeis.io while a wall hangs.
         Rectangle {
+            visible: !win.welcoming
             color: theme.background
             anchors.top: flick.top
             anchors.bottom: flick.bottom
@@ -467,6 +469,7 @@ ApplicationWindow {
         // ---- The piece.
         ListView {
             id: flick
+            visible: !win.welcoming
             anchors.left: win.wide ? list.right : parent.left
             anchors.leftMargin: win.wide ? win.gutter : 0
             anchors.right: parent.right
@@ -820,6 +823,26 @@ ApplicationWindow {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Flickable {
+            visible: win.welcoming
+            anchors.fill: parent
+            anchors.margins: win.gutter
+            anchors.bottomMargin: win.gutter * 2
+            contentHeight: Math.max(height, welcome.height)
+            clip: true
+            Loader {
+                id: welcome
+                active: win.welcoming
+                anchors.centerIn: parent
+                width: Math.min(560, parent.width)
+                sourceComponent: Welcome {
+                    face: win.face
+                    muted: win.muted
+                    onChosen: reader.choose()
                 }
             }
         }

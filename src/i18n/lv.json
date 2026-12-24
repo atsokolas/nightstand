@@ -69,5 +69,13 @@
   "Five minutes with what you keep": "Piecas minūtes ar to, ko glabājat",
   "Keep the connection": "Paturēt saikni",
   "Strike it": "Izsvītrot",
-  "Hold a page beside what you read": "Turēt lapu blakus lasāmajam"
+  "Hold a page beside what you read": "Turēt lapu blakus lasāmajam",
+  "Keep what you read, and find it again from any app.": "Glabā izlasīto un atrodi to atkal no jebkuras lietotnes.",
+  "Highlight some words anywhere, then press %1.": "Jebkur iezīmē dažus vārdus, tad nospied %1.",
+  "Set this key": "Iestatīt šo taustiņu",
+  "Bring in what you already keep": "Ienes to, ko jau glabā",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Nomet šeit Kindle vai Readwise eksportu vai piezīmju mapi.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Tas paliek šajā datorā. Savieno Noeis joslā, lai sinhronizētu rindkopas.",
+  "Brought in: %1": "Ienests: %1",
+  "Nothing to keep was found there.": "Tur nebija nekā glabājama."
 }

@@ -69,5 +69,13 @@
   "Five minutes with what you keep": "Пет минута са оним што чувате",
   "Keep the connection": "Задржи везу",
   "Strike it": "Прецртај",
-  "Hold a page beside what you read": "Држи страницу поред онога што читаш"
+  "Hold a page beside what you read": "Држи страницу поред онога што читаш",
+  "Keep what you read, and find it again from any app.": "Сачувајте оно што читате и поново га пронађите из било које апликације.",
+  "Highlight some words anywhere, then press %1.": "Било где означите неколико речи, па притисните %1.",
+  "Set this key": "Постави овај тастер",
+  "Bring in what you already keep": "Донесите оно што већ чувате",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Превуците овде извоз из Kindle-а или Readwise-а, или фасциклу са белешкама.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Остаје на овом рачунару. Повежите Noeis на траци да бисте синхронизовали одломке.",
+  "Brought in: %1": "Донето: %1",
+  "Nothing to keep was found there.": "Тамо није било ничега за чување."
 }

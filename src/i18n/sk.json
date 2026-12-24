@@ -69,5 +69,13 @@
   "Five minutes with what you keep": "Päť minút s tým, čo uchovávate",
   "Keep the connection": "Ponechať spojenie",
   "Strike it": "Škrtnúť",
-  "Hold a page beside what you read": "Držať stránku vedľa toho, čo čítate"
+  "Hold a page beside what you read": "Držať stránku vedľa toho, čo čítate",
+  "Keep what you read, and find it again from any app.": "Uchovajte si, čo čítate, a nájdite to znova z ktorejkoľvek aplikácie.",
+  "Highlight some words anywhere, then press %1.": "Kdekoľvek označte pár slov a stlačte %1.",
+  "Set this key": "Nastaviť tento kláves",
+  "Bring in what you already keep": "Preneste, čo už uchovávate",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Presuňte sem export z Kindla alebo Readwise, alebo priečinok s poznámkami.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Zostáva na tomto počítači. Pripojte Noeis na lište a pasáže sa zosynchronizujú.",
+  "Brought in: %1": "Prenesené: %1",
+  "Nothing to keep was found there.": "Nič na uchovanie tam nebolo."
 }

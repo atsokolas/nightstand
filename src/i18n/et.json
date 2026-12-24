@@ -68,5 +68,13 @@
   "Five minutes with what you keep": "Viis minutit sellega, mida hoiad",
   "Keep the connection": "Säilita seos",
   "Strike it": "Tõmba maha",
-  "Hold a page beside what you read": "Hoia lehte loetava kõrval"
+  "Hold a page beside what you read": "Hoia lehte loetava kõrval",
+  "Keep what you read, and find it again from any app.": "Hoia alles, mida loed, ja leia see üles igast rakendusest.",
+  "Highlight some words anywhere, then press %1.": "Tõsta kus tahes mõned sõnad esile ja vajuta %1.",
+  "Set this key": "Määra see klahv",
+  "Bring in what you already keep": "Too sisse, mida juba hoiad",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Lohista siia Kindle’i või Readwise’i eksport või märkmete kaust.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "See jääb siia arvutisse. Lõikude sünkroonimiseks ühenda ribal Noeis.",
+  "Brought in: %1": "Sisse toodud: %1",
+  "Nothing to keep was found there.": "Sealt ei leitud midagi hoidmiseks."
 }

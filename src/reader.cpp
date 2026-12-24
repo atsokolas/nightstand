@@ -1,5 +1,6 @@
 #include "reader.h"
 #include "document.h"
+#include "import.h"
 
 #include <QFutureWatcher>
 #include <QtConcurrent>
@@ -182,8 +183,8 @@ void Reader::readingFrom(const QJsonObject &reply) {
 
 void Reader::start() {
     readWall();
-    if (!m_transport->connected())
-        return setLine(m_opened.isEmpty() ? tr("Connect from the Noeis mark on the bar first.") : QString());
+    if (!m_transport->connected()) return;
+    m_library->share();
     readingFrom(m_library->cached("reading"));
     refreshReading();
 }
@@ -241,6 +242,7 @@ void Reader::prefetch(int from, int seq) {
 
 void Reader::openFile(const QString &path) {
     if (m_noting) return;
+    if (Import::readable(path)) return bringIn(path);
     if (!Document::readable(path))
         return setLine(tr("Noeis opens EPUB, PDF and Markdown files."));
     const QString sha = Document::sha256(path);
@@ -253,6 +255,33 @@ void Reader::openFile(const QString &path) {
     select(find(key));
     if (current()->article.isEmpty())
         upload(sha, path);
+}
+
+// A folder of notes takes a while to read.
+void Reader::bringIn(const QString &path) {
+    setLine(tr("Opening…"));
+    auto *reading = new QFutureWatcher<Import::Read>(this);
+    connect(reading, &QFutureWatcherBase::finished, this, [this, reading] {
+        reading->deleteLater();
+        const auto read = reading->result();
+        const int many = m_library->hold(read.passages, read.source);
+        setLine(read.passages.isEmpty() ? tr("Nothing to keep was found there.") : tr("Brought in: %1").arg(QLocale().toString(many)));
+        m_library->share();
+    });
+    reading->setFuture(QtConcurrent::run(Import::read, path));
+}
+
+void Reader::shut() {
+    stopHere();
+    m_index = -1;
+    ++m_seq;
+    m_shown.clear();
+    m_marks = {};
+    m_local.clear();
+    m_place = {};
+    setAdded({});
+    show({});
+    setLine({});
 }
 
 bool Reader::openPiece(const QString &article, const QString &passage) {
@@ -327,6 +356,7 @@ void Reader::load() {
     }
     // A book is read off the window's thread: a long PDF takes a while.
     if (!entry->file.isEmpty()) {
+        m_marks = m_library->held(entry->key);
         emit pieceChanged();
         setLine(tr("Opening…"));
         auto *reading = new QFutureWatcher<Document::Read>(this);
@@ -571,7 +601,8 @@ void Reader::keep(const QString &note) {
     pick(0, 0);
     emit keptChanged();
     setLine(note.trimmed().isEmpty() ? tr("Kept.") : tr("Kept, with your note."));
-    m_library->keep(entry->key, entry->article, passage);
+    if (m_library->alone()) passage["file"] = entry->file;
+    m_library->keep(entry->key, entry->article, passage, m_piece.title);
 
     // Asked only when the passage seems to touch a view; `nextView` asks anyway.
     askView(-1);

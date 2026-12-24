@@ -69,5 +69,13 @@
   "Five minutes with what you keep": "Cinc minuts amb el que deses",
   "Keep the connection": "Conserva la connexió",
   "Strike it": "Ratlla-la",
-  "Hold a page beside what you read": "Mantén una pàgina al costat del que llegeixes"
+  "Hold a page beside what you read": "Mantén una pàgina al costat del que llegeixes",
+  "Keep what you read, and find it again from any app.": "Conserva el que llegeixes i torna-ho a trobar des de qualsevol aplicació.",
+  "Highlight some words anywhere, then press %1.": "Ressalta unes paraules on sigui i prem %1.",
+  "Set this key": "Defineix aquesta tecla",
+  "Bring in what you already keep": "Porta el que ja conserves",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "Deixa aquí una exportació de Kindle o Readwise, o una carpeta de notes.",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Es queda en aquest escriptori. Connecta Noeis a la barra per sincronitzar els teus passatges.",
+  "Brought in: %1": "Importats: %1",
+  "Nothing to keep was found there.": "No s’hi ha trobat res per conservar."
 }

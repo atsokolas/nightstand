@@ -2,7 +2,6 @@
 #include "model.h"
 
 #include <QDate>
-#include <QEventLoop>
 #include <QLocale>
 #include <QUrl>
 
@@ -47,17 +46,11 @@ void Evening::gather(Transport &transport, const Recall &recall) {
     int found = 0;
     for (const auto &id : std::as_const(pieces)) {
         if (found == Connections) break;
-        QJsonArray added;
-        QEventLoop loop;
-        bool answered = false;
-        transport.send("GET", "/api/added/" + QUrl::toPercentEncoding(id), {}, [&](int status, const QJsonObject &reply) {
-            if (status == 200) added = reply.value("added").toArray();
-            answered = true;
-            loop.quit();
-        });
-        if (!answered) loop.exec();
+        const QJsonArray added = Transport::awaited([&](Transport::Done done) {
+            transport.send("GET", "/api/added/" + QUrl::toPercentEncoding(id), {}, done);
+        }).second.value("added").toArray();
         QJsonObject best;
-        for (const auto &one : std::as_const(added)) {
+        for (const auto &one : added) {
             QJsonObject card = one.toObject();
             card["article"] = id;
             card["from"] = titles[id];
@@ -100,7 +93,7 @@ void Evening::note(const QString &thought) {
     const QJsonObject card = m_cards.first().toObject();
     if (card.isEmpty() || card.contains("key") || thought.trimmed().isEmpty()) return;
     const QString article = card.value("articleId").toString();
-    m_library->keep(article, article, {{"text", card.value("text")}, {"note", thought.trimmed().left(Model::BlockChars)}});
+    m_library->keep(article, article, {{"text", card.value("text")}, {"note", thought.trimmed().left(Model::BlockChars)}}, card.value("articleTitle").toString());
     pass();
 }
 

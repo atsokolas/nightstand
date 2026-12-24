@@ -67,5 +67,13 @@
   "Five minutes with what you keep": "残したものと過ごす5分",
   "Keep the connection": "つながりを残す",
   "Strike it": "取り消す",
-  "Hold a page beside what you read": "読むものの横にページを置く"
+  "Hold a page beside what you read": "読むものの横にページを置く",
+  "Keep what you read, and find it again from any app.": "読んだものを残し、どのアプリからでもまた見つける。",
+  "Highlight some words anywhere, then press %1.": "どこかで言葉を選択して、%1を押します。",
+  "Set this key": "このキーを設定",
+  "Bring in what you already keep": "すでに残しているものを取り込む",
+  "Drop a Kindle or Readwise export here, or a folder of notes.": "KindleやReadwiseの書き出し、またはノートのフォルダをここにドロップ。",
+  "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "このデスクトップに残ります。バーでNoeisに接続すると、一節が同期されます。",
+  "Brought in: %1": "取り込み: %1",
+  "Nothing to keep was found there.": "残せるものは見つかりませんでした。"
 }

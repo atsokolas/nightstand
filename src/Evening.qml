@@ -19,7 +19,7 @@ Small {
             case "+": case "=": return evening.answer(true)
             case "-": return evening.answer(false)
             case "a": return win.card.passage ? why.start() : undefined
-            case "o": return win.opened(win.card.article, win.card.passage ? win.card.id : "")
+            case "o": return win.opened(win.card.article, win.card.passage ? win.card.id : "", win.card.file || "")
             case " ": return evening.pass()
             }
         }
