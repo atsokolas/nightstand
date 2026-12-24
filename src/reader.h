@@ -6,7 +6,6 @@
 #include "transport.h"
 
 #include <QObject>
-#include <QSet>
 #include <QTimer>
 #include <QVariantList>
 
@@ -24,8 +23,11 @@ class Reader : public QObject {
     Q_PROPERTY(QVariantList blocks READ blocks NOTIFY pieceChanged)
     Q_PROPERTY(int length READ length NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList kept READ kept NOTIFY keptChanged)
+    Q_PROPERTY(int words READ words NOTIFY pieceChanged)
     Q_PROPERTY(QVariantList added READ added NOTIFY addedChanged)
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
+    Q_PROPERTY(int pickedFrom READ pickedFrom NOTIFY pickedChanged)
+    Q_PROPERTY(int pickedTo READ pickedTo NOTIFY pickedChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
     Q_PROPERTY(bool noting READ noting WRITE setNoting NOTIFY notingChanged)
     Q_PROPERTY(QString wall READ wall NOTIFY wallChanged)
@@ -40,9 +42,20 @@ public:
     QString byline() const { return m_piece.byline; }
     QVariantList blocks() const;
     QVariantList kept() const;
+    int words() const { return m_words; }
+    // A paragraph's words, linked, emphasised and marked where you keep them.
+    Q_INVOKABLE QString html(int block) const;
+    // How far through the piece `part` of a paragraph is, from 0 to 1, by its
+    // letters, and the paragraph that far through.
+    Q_INVOKABLE double through(int block, double part = 0) const;
+    Q_INVOKABLE int blockAt(double through) const;
     // What it added, walked to after the last paragraph; in pencil until inked.
     QVariantList added() const { return Model::connections(m_added); }
     int cursor() const { return m_cursor; }
+    // The words picked in the paragraph you are on, by mouse, by sentence or by
+    // finding them; keeping keeps these.
+    int pickedFrom() const { return m_picked.from; }
+    int pickedTo() const { return m_picked.to; }
     bool noting() const { return m_noting; }
     void setNoting(bool value);
     QString line() const { return m_line; }
@@ -63,6 +76,10 @@ public:
     Q_INVOKABLE void step(int by);
     // The paragraph you are reading now, by key or by scrolling to it.
     Q_INVOKABLE void moveTo(int cursor);
+    Q_INVOKABLE void pick(int from, int to);
+    Q_INVOKABLE void pickSentence();
+    // To the next place these words stand, or the one before; which of how many.
+    Q_INVOKABLE QString seek(const QString &words, int by);
     Q_INVOKABLE void turn(int by);
     Q_INVOKABLE void keep(const QString &note = {});
     Q_INVOKABLE void ink();
@@ -79,6 +96,7 @@ signals:
     void rowsChanged();
     void pieceChanged();
     void cursorChanged();
+    void pickedChanged();
     void keptChanged();
     void addedChanged();
     void notingChanged();
@@ -120,12 +138,16 @@ private:
     QString m_shown;
     Model::Piece m_piece;
     QJsonArray m_marks;
-    QSet<int> m_kept, m_local;
+    Model::Snapshot m_text{{}};
+    int m_words = 0;
+    // The words kept in each paragraph: as Noeis has them, and from here since it opened.
+    QMap<int, QList<Model::Span>> m_kept, m_local;
     QJsonObject m_place;
     bool m_moved = false, m_dirty = false;
     QString m_passage;
     QJsonArray m_added;
     int m_cursor = 0;
+    Model::Span m_picked;
     QString m_line;
     QString m_wall;
     QTimer m_stopping;

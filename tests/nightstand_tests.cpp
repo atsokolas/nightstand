@@ -5,6 +5,7 @@
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QtTest>
 
 #include "cli.h"
@@ -64,8 +65,53 @@ private slots:
         QCOMPARE(Model::blocksOf("<p>It <strong>matters</strong>, <a href=\"#\">so</a>.</p>")[0].text, QString("It matters, so."));
         QCOMPARE(Model::blocksOf("A pasted line.\n\nAnother.").size(), 2);
         const auto markup = Model::blocksOf("<p>Look<img src=\"https://example.com/x.png\">here</p><p>&lt;img src=x&gt;</p>");
-        QCOMPARE(markup[0].text, QString("Look here"));
-        QCOMPARE(markup[1].text, QString("<img src=x>"));
+        QStringList around;
+        for (const auto &b : markup) around << b.kind + ":" + b.text;
+        QCOMPARE(around, QStringList({"paragraph:Look", "image:", "paragraph:here", "paragraph:<img src=x>"}));
+        QCOMPARE(markup[1].image, QString("https://example.com/x.png"));
+    }
+
+    // Links and emphasis stand on the same characters as the text, which is what
+    // a passage is measured by; nothing else a page says gets through.
+    void linksAndEmphasisStayOnTheirWords() {
+        const auto blocks = Model::blocksOf("<p>It <strong>matters </strong> to <em>us, <a class=\"x\" href=\"https://e.com/?a=1&amp;b=2\" onclick=\"x()\">so</a></em> &lt;b&gt;.</p>"
+                                            "<p><i>One<br>two</i> <a href=\"javascript:x()\">three</a><!-- <b>no</b> --></p>");
+        QCOMPARE(blocks[0].html, QString("It <strong>matters </strong>to <em>us, <a href=\"https://e.com/?a=1&amp;b=2\">so</a></em> &lt;b&gt;."));
+        QCOMPARE(blocks[1].html, QString("<i>One</i>"));
+        QCOMPARE(blocks[2].html, QString("<i>two</i> three"));
+        for (const auto &block : blocks) {
+            QTextDocument shown;
+            shown.setHtml("<p style='white-space: pre-wrap'>" + block.html + "</p>");
+            QCOMPARE(shown.toRawText(), block.text);
+        }
+    }
+
+    // A kept passage is inked where it stands, across emphasis and paragraphs.
+    void keptWordsAreInked() {
+        const auto blocks = Model::blocksOf("<p>One <em>two &amp; three</em> four.</p><p>Five six.</p>");
+        const Model::Snapshot snapshot(blocks);
+        const auto spans = snapshot.spans({{"text", "& three four. Five"}});
+        QCOMPARE(spans.keys(), QList<int>({0, 1}));
+        QCOMPARE(Model::marked(blocks[0], {spans[0]}),
+                 QString("One <em>two <span class=\"kept\">&amp; three</span></em><span class=\"kept\"> four.</span>"));
+        QCOMPARE(Model::marked(blocks[1], {spans[1]}), QString("<span class=\"kept\">Five</span> six."));
+        QVERIFY(snapshot.spans({{"text", "nowhere"}}).isEmpty());
+    }
+
+    // An image is a stop of its own that moves no other place.
+    void imagesTakeNoRoomInTheText() {
+        const auto blocks = Model::blocksOf("<p>Before.</p><figure><img src='http://e.com/a.png' alt='A chart' width='800' height='400'><figcaption>Its caption</figcaption></figure>"
+                                            "<img src='https://e.com/face.png' width='32'><img src='data:image/png;base64,AA'><blockquote><p>Said.</p><p>Said again.</p></blockquote>");
+        QStringList kinds;
+        for (const auto &block : blocks) kinds << block.kind;
+        QCOMPARE(kinds, QStringList({"paragraph", "image", "caption", "quote", "quote"}));
+        QCOMPARE(blocks[1].image, QString("https://e.com/a.png"));
+        QCOMPARE(blocks[1].html, QString("A chart"));
+        QCOMPARE(blocks[1].shape, 0.5);
+        const Model::Snapshot snapshot(blocks);
+        QCOMPARE(snapshot.text, QString("Before. Its caption Said. Said again."));
+        QCOMPARE(Model::cursorFor(blocks, Model::placeAt(blocks, 2)), 2);
+        QCOMPARE(Model::cursorFor(blocks, Model::placeAt(blocks, 1)), 0);
     }
 
     void textIsClippedAndQuiet() {
@@ -385,6 +431,42 @@ private slots:
         noeis.answers["GET /articles/a1"] = {200, article("On Patience", Essay.mid(1))};
         reader.openPiece("a1");
         QTRY_COMPARE(reader.length(), 3);                        // a changed one is
+    }
+
+    // Words picked by sentence, by finding or by hand are what is kept, where they stand.
+    void thePickedWordsAreKept() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", {"Wait. The second wait is longer.", "No.", "Then wait."})};
+        noeis.answers["POST /articles/a1/highlights"] = {200, {}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.openPiece("a1");
+        QTRY_COMPARE(reader.length(), 3);
+        const auto picked = [&] { return QPair(reader.pickedFrom(), reader.pickedTo()); };
+        reader.pickSentence();
+        QCOMPARE(picked(), qMakePair(0, 5));
+        reader.pickSentence();
+        QCOMPARE(picked(), qMakePair(6, 32));
+        reader.keep();
+        QCOMPARE(picked(), qMakePair(0, 0));
+        QTRY_COMPARE(noeis.count("POST", "/articles/a1/highlights"), 1);
+        const auto kept = std::find_if(noeis.sent.begin(), noeis.sent.end(), [](const auto &s) { return s.method == "POST"; })->body;
+        QCOMPARE(kept["text"].toString(), QString("The second wait is longer."));
+        QCOMPARE(kept["anchor"].toObject()["prefix"].toString(), QString("Wait. "));
+        QCOMPARE(kept["anchor"].toObject()["startOffsetApprox"].toInt(), 6);
+
+        QCOMPARE(reader.seek("WAIT", 0), QString("1 / 3"));
+        QCOMPARE(reader.seek("wait", 1), QString("2 / 3"));
+        QCOMPARE(picked(), qMakePair(17, 21));
+        QCOMPARE(reader.seek("wait", 1), QString("3 / 3"));
+        QCOMPARE(reader.cursor(), 2);
+        QCOMPARE(reader.seek("wait", 1), QString("1 / 3"));
+        QCOMPARE(reader.seek("wait", -1), QString("3 / 3"));
+        QCOMPARE(reader.seek("nowhere", 0), QString("0"));
+        reader.pickSentence();
+        reader.step(-1);
+        QCOMPARE(picked(), qMakePair(0, 0));                     // another paragraph, nothing picked
     }
 
     // Scrolling to a paragraph writes the place down as stepping does, once.

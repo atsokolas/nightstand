@@ -5,6 +5,7 @@
 #include <QtConcurrent>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QTextBoundaryFinder>
 #include <algorithm>
 
 Reader::Reader(Transport *transport, Library *library, FilePicker *picker, QObject *parent)
@@ -34,7 +35,7 @@ QVariantList Reader::blocks() const {
     QVariantList list;
     int page = 0;
     for (const auto &block : m_piece.blocks) {
-        list.append(QVariantMap{{"kind", block.kind}, {"text", block.text}, {"page", block.page == page ? 0 : block.page}});
+        list.append(QVariantMap{{"kind", block.kind}, {"image", block.image}, {"shape", block.shape}, {"page", block.page == page ? 0 : block.page}});
         page = block.page;
     }
     return list;
@@ -42,9 +43,23 @@ QVariantList Reader::blocks() const {
 
 // Every paragraph that holds a passage you keep, here or anywhere else.
 QVariantList Reader::kept() const {
-    QList<int> at = (m_kept | m_local).values();
-    std::sort(at.begin(), at.end());
-    return QVariantList(at.cbegin(), at.cend());
+    QVariantList at;
+    for (int i = 0; i < m_piece.blocks.size(); ++i)
+        if (m_kept.contains(i) || m_local.contains(i)) at.append(i);
+    return at;
+}
+
+QString Reader::html(int block) const {
+    return block < 0 || block >= length() ? QString() : Model::marked(m_piece.blocks[block], m_kept.value(block) + m_local.value(block));
+}
+
+double Reader::through(int block, double part) const {
+    if (block < 0 || block >= length() || m_text.text.isEmpty()) return 0;
+    return (m_text.starts[block] + part * m_piece.blocks[block].text.size()) / m_text.text.size();
+}
+
+int Reader::blockAt(double through) const {
+    return qMax(0, m_text.paragraph(qsizetype(through * m_text.text.size())));
 }
 
 const Reader::Entry *Reader::current() const {
@@ -81,6 +96,56 @@ void Reader::setCursor(int cursor) {
     if (cursor == m_cursor) return;
     m_cursor = cursor;
     emit cursorChanged();
+    pick(0, 0);
+}
+
+void Reader::pick(int from, int to) {
+    const Model::Span picked{from, to};
+    if (picked == m_picked) return;
+    m_picked = picked;
+    emit pickedChanged();
+}
+
+// Each sentence of the paragraph in turn, then the first again.
+void Reader::pickSentence() {
+    if (m_noting || m_cursor >= m_piece.blocks.size()) return;
+    const QString &text = m_piece.blocks[m_cursor].text;
+    if (text.isEmpty()) return;
+    QTextBoundaryFinder sentence(QTextBoundaryFinder::Sentence, text);
+    int from = m_picked.to;
+    while (from < text.size() && text[from].isSpace()) ++from;
+    if (from >= text.size()) from = 0;
+    sentence.setPosition(from);
+    int to = int(sentence.toNextBoundary());
+    if (to < 0) to = int(text.size());
+    while (to > from && text[to - 1].isSpace()) --to;
+    pick(from, to);
+}
+
+QString Reader::seek(const QString &words, int by) {
+    if (words.trimmed().isEmpty() || m_noting) {
+        pick(0, 0);
+        return {};
+    }
+    struct Place { int block, at; };
+    QList<Place> places;
+    for (int i = 0; i < m_piece.blocks.size(); ++i)
+        for (qsizetype at = -1; (at = m_piece.blocks[i].text.indexOf(words, at + 1, Qt::CaseInsensitive)) >= 0;)
+            places.append({i, int(at)});
+    const int many = int(places.size());
+    if (!many) {
+        pick(0, 0);
+        return QStringLiteral("0");
+    }
+    // The first at or after where you are, then on from the one you are at.
+    int now = int(std::partition_point(places.cbegin(), places.cend(), [this](const Place &place) {
+        return place.block < m_cursor || (place.block == m_cursor && place.at < m_picked.from);
+    }) - places.cbegin());
+    const bool here = now < many && places[now].block == m_cursor && places[now].at == m_picked.from && m_picked.to;
+    now = (now + (by > 0 && !here ? 0 : by) + many) % many;
+    moveTo(places[now].block);
+    pick(places[now].at, places[now].at + int(words.size()));
+    return QStringLiteral("%1 / %2").arg(now + 1).arg(many);
 }
 
 void Reader::readingFrom(const QJsonObject &reply) {
@@ -239,6 +304,7 @@ void Reader::load() {
     m_moved = m_dirty = false;
     setAdded({});
     m_cursor = 0;
+    pick(0, 0);
     setLine({});
     if (!entry->row.webPath.isEmpty()) {
         show({entry->row.title, entry->row.detail, {}});
@@ -293,6 +359,8 @@ void Reader::load() {
 
 void Reader::show(const Model::Piece &piece) {
     m_piece = piece;
+    m_text = Model::Snapshot(piece.blocks);
+    m_words = int(m_text.text.count(' ')) + !m_text.text.isEmpty();
     // A piece opened by its id alone is named once it is read.
     for (auto &entry : m_opened)
         if (entry.key == m_shown && entry.file.isEmpty()) {
@@ -311,17 +379,16 @@ void Reader::show(const Model::Piece &piece) {
 // saved place, and neither may take the reader back after a manual step.
 void Reader::applyMarks() {
     m_kept.clear();
-    if (!m_piece.blocks.isEmpty() && !m_marks.isEmpty()) {
-        const Model::Snapshot snapshot(m_piece.blocks);
+    if (!m_piece.blocks.isEmpty()) {
         for (const auto &value : m_marks) {
             const auto mark = value.toObject();
             auto anchor = mark.value("anchor").toObject();
             if (anchor.value("text").toString().isEmpty()) anchor["text"] = mark.value("text");
-            const int at = snapshot.locate(anchor);
-            if (at < 0) continue;
-            m_kept.insert(at);
+            const auto spans = m_text.spans(anchor);
+            if (spans.isEmpty()) continue;
+            for (auto span = spans.cbegin(); span != spans.cend(); ++span) m_kept[span.key()].append(span.value());
             if (!m_moved && !m_passage.isEmpty() && mark.value("_id").toString() == m_passage)
-                setCursor(at);
+                setCursor(spans.firstKey());
         }
     }
     emit keptChanged();
@@ -426,12 +493,14 @@ void Reader::keep(const QString &note) {
     const Entry *entry = current();
     if (!entry || m_cursor >= m_piece.blocks.size()) return;
     const Model::Block &block = m_piece.blocks[m_cursor];
-    if (block.text.size() < Model::PassageChars) return;
-    QJsonObject passage{{"text", block.text}};
+    const QString text = m_picked.of(block.text);
+    if (text.size() < Model::PassageChars) return;
+    QJsonObject passage{{"text", text}};
     if (const QString thought = note.trimmed(); !thought.isEmpty()) passage["note"] = thought.left(Model::BlockChars);
     if (block.page) passage["page"] = block.page;
-    passage["anchor"] = Model::placeAt(m_piece.blocks, m_cursor).value("anchor");
-    m_local.insert(m_cursor);
+    passage["anchor"] = Model::placeAt(m_piece.blocks, m_cursor, m_picked).value("anchor");
+    m_local[m_cursor].append(m_picked.to ? m_picked : Model::Span{0, int(block.text.size())});
+    pick(0, 0);
     emit keptChanged();
     setLine(note.trimmed().isEmpty() ? tr("Kept.") : tr("Kept, with your note."));
     m_library->keep(entry->key, entry->article, passage);

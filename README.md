@@ -56,7 +56,10 @@ sign out there and the window closes. Reopen it for the new connection.
 |---|---|
 | `j` `k` | Next and previous paragraph; the one you are on is marked in the margin |
 | `n` `p` | Next and previous piece |
-| `h` | Keep this paragraph |
+| `Space` `Shift+Space` | Next and previous page |
+| `/` | Find in this piece; Enter and `Shift+Enter` for the next and previous, Escape to finish |
+| `s` | Pick a sentence, then the next; or select any words within a paragraph with the mouse |
+| `h` | Keep what is picked, or this paragraph |
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
 | `i` `x` | At the end: ink what it added, or strike it |
 | `o` | Open the piece, or the connection you are on, in its room |
@@ -70,8 +73,12 @@ sign out there and the window closes. Reopen it for the new connection.
 | `q` | Quit |
 | `?` | These keys |
 
-A dot in the margin marks every paragraph that holds a passage you keep,
-whether you kept it here or anywhere else.
+A dot in the margin marks every paragraph that holds a passage you keep, whether
+you kept it here or anywhere else, and the passage itself is inked. The line on
+the right shows how far through you are and the minutes left, with a tick for
+each passage; pull its handle to move. Links open in your browser, and so does a
+picture when you click it. Video, audio and posts from X are not drawn here: `o`
+opens the piece in its room, which has them.
 
 ## Without a window
 
@@ -116,8 +123,10 @@ database. It is never sent automatically. Type settings live in `~/.config/night
 Requests go to Noeis's API over https only, with a deadline, and an answer
 past 16 MB is dropped unread. `NOEIS_API_URL` and `NOEIS_APP_URL` point it at
 another Noeis server, as long as it speaks https. Everything the server sends
-is drawn as plain text, clipped, with control and direction-override
-characters removed; nothing loads a remote image.
+is drawn as text, clipped, with control and direction-override characters
+removed; of a piece's own markup only links and emphasis are kept. Its pictures
+are fetched over https, without cookies, and kept in `~/.cache/nightstand`, at
+most 200 MB.
 
 ## License
 

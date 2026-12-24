@@ -8,6 +8,11 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QFileInfo>
+#include <QNetworkAccessManager>
+#include <QNetworkDiskCache>
+#include <QNetworkRequest>
+#include <QQmlNetworkAccessManagerFactory>
+#include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QTextStream>
 #include <QTimer>
@@ -23,6 +28,31 @@
 #include "reader.h"
 #include "theme.h"
 #include "translator.h"
+
+// A piece's pictures and the wall, fetched once, without cookies, and kept on
+// this desktop to be there again at once and offline.
+class Pictures : public QNetworkAccessManager {
+public:
+    explicit Pictures(QObject *parent) : QNetworkAccessManager(parent) {
+        auto *kept = new QNetworkDiskCache(this);
+        kept->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/nightstand/pictures");
+        kept->setMaximumCacheSize(200 * 1024 * 1024);
+        setCache(kept);
+    }
+
+protected:
+    QNetworkReply *createRequest(Operation operation, const QNetworkRequest &asked, QIODevice *body) override {
+        QNetworkRequest request(asked);
+        request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::PreferCache);
+        request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+        request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+        return QNetworkAccessManager::createRequest(operation, request, body);
+    }
+};
+
+struct PicturesFactory : QQmlNetworkAccessManagerFactory {
+    QNetworkAccessManager *create(QObject *parent) override { return new Pictures(parent); }
+};
 
 int main(int argc, char *argv[]) {
     // The commands need no display, so they run wherever an agent does.
@@ -83,7 +113,9 @@ int main(int argc, char *argv[]) {
     PortalFilePicker picker;
     Reader reader(&noeis, &library, &picker);
 
+    PicturesFactory pictures;
     QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&pictures);
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);

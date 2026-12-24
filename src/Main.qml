@@ -91,12 +91,18 @@ ApplicationWindow {
     property bool help: false
     readonly property bool noting: reader.noting
     readonly property string draft: noting ? note.text : ""
+    property bool finding: false
     readonly property real muted: 0.62
+    // A kept passage is inked: the theme's selection, a shade nearer its accent.
+    readonly property color ink: Qt.tint(theme.background, Qt.alpha(theme.accent, 0.28))
     readonly property bool wide: width >= 760
     readonly property int gutter: 24
     readonly property var keys: [
         ["j  k", qsTr("Next and previous paragraph")],
         ["n  p", qsTr("Next and previous piece")],
+        ["Space", qsTr("Next and previous page")],
+        ["/", qsTr("Search")],
+        ["s", qsTr("Pick a sentence")],
         ["h", qsTr("Keep this paragraph")],
         ["a", qsTr("Keep it with a note")],
         ["i  x", qsTr("Ink or strike what it added")],
@@ -127,17 +133,22 @@ ApplicationWindow {
 
     onClosing: reader.stopHere()
 
-    // Reading keys rest while a note is being written, and in a room.
+    // Reading keys rest while a note or a search is being written, and in a room.
     component ReadingKey: Shortcut {
         context: Qt.ApplicationShortcut
-        enabled: win.reading && !win.noting
+        enabled: win.reading && !win.noting && !win.finding
     }
     ReadingKey { sequences: ["J", "Down"]; onActivated: { reader.step(1); win.reveal() } }
     ReadingKey { sequences: ["K", "Up"]; onActivated: { reader.step(-1); win.reveal() } }
     ReadingKey { sequence: "N"; onActivated: reader.turn(1) }
     ReadingKey { sequence: "P"; onActivated: reader.turn(-1) }
+    ReadingKey { sequences: ["Space", "PgDown"]; onActivated: flick.page(1) }
+    ReadingKey { sequences: ["Shift+Space", "PgUp"]; onActivated: flick.page(-1) }
+    ReadingKey { sequences: ["/", "Ctrl+F"]; onActivated: { win.finding = true; find.forceActiveFocus() } }
+    ReadingKey { sequence: "S"; onActivated: reader.pickSentence() }
+    ReadingKey { sequences: [StandardKey.Copy]; enabled: win.reading && !win.noting && !win.finding && reader.pickedTo > 0; onActivated: flick.itemAtIndex(reader.cursor)?.copy() }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
-    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && !win.finding && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
     ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
@@ -166,7 +177,7 @@ ApplicationWindow {
         }
     }
     ReadingKey { sequence: "?"; onActivated: win.help = !win.help }
-    ReadingKey { sequence: "Escape"; onActivated: win.help ? win.help = false : win.visit(win.here) }
+    ReadingKey { sequence: "Escape"; onActivated: win.help ? win.help = false : reader.pickedTo ? reader.pick(0, 0) : win.visit(win.here) }
     ReadingKey { sequence: "Q"; onActivated: win.close() }
 
     // The paragraph you are on sits a third of the way down the page.
@@ -177,9 +188,7 @@ ApplicationWindow {
         if (!flick.itemAtIndex(Math.min(reader.cursor, reader.length - 1)))
             flick.positionViewAtIndex(Math.min(reader.cursor, reader.length - 1), ListView.Beginning)
         const on = end < 0 ? flick.itemAtIndex(reader.cursor) : flick.footerItem.connections.itemAt(end)
-        if (!on) return flick.contentY = flick.originY
-        const top = on.mapToItem(flick.contentItem, 0, 0).y - flick.height / 3
-        flick.contentY = Math.max(flick.originY, Math.min(flick.originY + flick.contentHeight - flick.height, top))
+        flick.glide(on ? on.mapToItem(flick.contentItem, 0, 0).y - flick.height / 3 : flick.originY)
     }
 
     // Scrolling is reading too: where the page settles, the paragraph a third of
@@ -189,8 +198,12 @@ ApplicationWindow {
         const x = flick.width / 2, y = flick.contentY + flick.height / 3
         const on = flick.atYEnd || y >= flick.footerItem.y ? reader.length - 1
                  : Math.max(0, flick.indexAt(x, y), flick.indexAt(x, y - flick.spacing))
+        stay(() => reader.moveTo(on))
+    }
+    // What moves the place without moving the page.
+    function stay(move) {
         scrolled = true
-        reader.moveTo(on)
+        move()
         scrolled = false
     }
 
@@ -351,7 +364,7 @@ ApplicationWindow {
             anchors.leftMargin: win.wide ? win.gutter : 0
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.bottom: noteBar.visible ? noteBar.top : parent.bottom
+            anchors.bottom: noteBar.visible ? noteBar.top : findBar.visible ? findBar.top : parent.bottom
             // A line a reader's eye can follow, centred in what is left.
             readonly property real column: Math.min(width - win.gutter * 4, page.size * page.ems)
             readonly property real margin: (width - column) / 2
@@ -360,6 +373,7 @@ ApplicationWindow {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             onMovementEnded: win.settle()
+            onMovementStarted: gliding.stop()
             // At the top it stays at the top, as what stands over the piece comes and goes.
             property real start: 0
             onOriginYChanged: {
@@ -367,8 +381,48 @@ ApplicationWindow {
                 start = originY
             }
 
-            Behavior on contentY {
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            // One motion for the wheel, the touchpad and the keys: the page is drawn
+            // to where it is headed as by a spring that never swings past it, so
+            // it leaves and arrives softly, and turns without a jolt.
+            property real heading: 0
+            property real pull: 0
+            function glide(to, hard = 20) {
+                pull = hard
+                heading = Math.max(originY, Math.min(originY + contentHeight - height, to))
+                gliding.start()
+            }
+            function by(distance, hard) {
+                gliding.byHand = true
+                glide((gliding.running ? heading : contentY) + distance, hard)
+            }
+            function page(way) { by(way * height * 0.85) }
+            FrameAnimation {
+                id: gliding
+                property bool byHand: false
+                property real speed: 0  // in pixels a second
+                onTriggered: {
+                    const off = flick.contentY - flick.heading, sway = (speed + flick.pull * off) * frameTime
+                    const fade = Math.exp(-flick.pull * frameTime), left = (off + sway) * fade
+                    speed = (speed - flick.pull * sway) * fade
+                    const there = Math.abs(left) < 0.5 && Math.abs(speed) < 20
+                    flick.contentY = flick.heading + (there ? 0 : left)
+                    if (there) stop()
+                }
+                onRunningChanged: {
+                    if (running) return
+                    speed = 0
+                    if (byHand) win.settle()
+                    byHand = false
+                }
+            }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    // Fingers hold the page closely, and it runs on when they lift.
+                    if (event.pixelDelta.y) flick.by(-event.pixelDelta.y, 60)
+                    else if (event.phase === Qt.ScrollEnd) flick.by(gliding.speed / 4, 4)
+                    else if (event.angleDelta.y) flick.by(-event.angleDelta.y / 120 * Application.styleHints.wheelScrollLines * page.size * 1.7)
+                }
             }
 
             header: Column {
@@ -407,6 +461,19 @@ ApplicationWindow {
                 }
             }
 
+            // How far through the piece the page is: its top at the top, its foot at
+            // the end, and in between the line as far down the page as that.
+            readonly property real through: {
+                if (atYEnd) return 1
+                if (!count || contentY <= originY) return 0
+                const top = part(contentY)
+                return part(contentY + top * height)
+            }
+            function part(y) {
+                const at = indexAt(width / 2, y), on = itemAtIndex(at)
+                return on ? reader.through(at, (y - on.y) / on.height) : reader.through(indexAt(width / 2, y + spacing))
+            }
+
             model: reader.blocks
 
             delegate: Item {
@@ -415,9 +482,13 @@ ApplicationWindow {
                 required property int index
                 readonly property bool quote: modelData.kind === "quote"
                 readonly property bool heading: modelData.kind === "heading"
+                readonly property bool pictured: modelData.image !== ""
+                readonly property bool on: reader.cursor === index
+                readonly property string html: (reader.kept, reader.html(index))
                 readonly property bool kept: reader.kept.indexOf(index) !== -1
                 width: flick.width
-                height: blockText.implicitHeight
+                height: pictured ? picture.height : words.implicitHeight
+                function copy() { words.copy() }
 
                 Item {
                     x: flick.margin
@@ -433,7 +504,7 @@ ApplicationWindow {
                         height: parent.height
                         radius: 1
                         color: theme.accent
-                        visible: reader.cursor === block.index
+                        visible: block.on
                     }
                     Rectangle {
                         anchors.right: parent.left
@@ -455,19 +526,86 @@ ApplicationWindow {
                     }
 
                     Label {
-                        id: blockText
+                        visible: block.modelData.kind === "item"
+                        text: "•"
+                        font.pixelSize: page.size
+                    }
+
+                    TextEdit {
+                        id: words
+                        // A selection is a hand's to tell the reader of, or the reader's to
+                        // show here; never both at once.
+                        property bool told: false
                         anchors.left: parent.left
-                        anchors.leftMargin: block.quote ? 16 : 0
+                        anchors.leftMargin: block.quote || block.modelData.kind === "item" ? 16 : 0
                         anchors.right: parent.right
-                        text: (block.modelData.kind === "item" ? "•  " : "") + block.modelData.text
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        lineHeight: block.heading ? 1.1 : 1.2
+                        visible: !block.pictured
+                        readOnly: true
+                        selectByMouse: true
+                        persistentSelection: true
+                        activeFocusOnPress: false
+                        textFormat: TextEdit.RichText
+                        text: block.pictured ? "" : "<style>a { color: " + theme.accent + "} .kept { background-color: " + win.ink + " }</style><p style='white-space: pre-wrap; line-height: "
+                            + (block.heading ? 110 : 120) + "%'>" + block.html + "</p>"
+                        wrapMode: TextEdit.Wrap
+                        color: theme.foreground
+                        opacity: block.modelData.kind === "caption" ? win.muted : 1
+                        selectionColor: theme.accent
+                        selectedTextColor: theme.accentForeground
                         font.family: win.face
-                        font.pixelSize: block.heading ? Math.round(page.size * 1.2) : page.size
+                        font.pixelSize: block.heading ? Math.round(page.size * 1.2) : block.modelData.kind === "caption" ? page.size - 4 : page.size
                         font.weight: block.heading ? Font.DemiBold : Font.Normal
                         font.italic: block.quote
                         topPadding: block.heading ? 10 : 0
+                        onLinkActivated: link => Qt.openUrlExternally(link)
+                        onSelectedTextChanged: {
+                            if (told || !block.on && !selectedText) return
+                            const from = selectionStart, to = selectionEnd
+                            told = true
+                            win.stay(() => reader.moveTo(block.index))
+                            if (block.on) reader.pick(from, to)
+                            told = false
+                        }
+                        function show() {
+                            if (told) return
+                            told = true
+                            if (block.on && reader.pickedTo) select(reader.pickedFrom, reader.pickedTo)
+                            else deselect()
+                            told = false
+                        }
+                        Component.onCompleted: show()
+                        Connections {
+                            target: reader
+                            function onPickedChanged() { words.show() }
+                        }
+                    }
+
+                    // The picture, at its own size or the page's width; what it
+                    // shows, in words, until it is here or when it cannot be.
+                    Loader {
+                        id: picture
+                        active: block.pictured
+                        width: parent.width
+                        sourceComponent: Image {
+                            id: image
+                            readonly property real shape: block.modelData.shape || (status === Image.Ready ? implicitHeight / implicitWidth : 0)
+                            height: status === Image.Error || !shape ? missing.implicitHeight : (block.modelData.shape ? width : Math.min(width, implicitWidth)) * shape
+                            source: block.modelData.image
+                            sourceSize.width: Math.ceil(flick.column * Screen.devicePixelRatio)
+                            asynchronous: true
+                            fillMode: Image.PreserveAspectFit
+                            Label {
+                                id: missing
+                                visible: image.status !== Image.Ready
+                                width: parent.width
+                                text: block.html
+                                textFormat: Text.StyledText
+                                wrapMode: Text.Wrap
+                                opacity: win.muted
+                            }
+                            TapHandler { onTapped: Qt.openUrlExternally(image.source) }
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        }
                     }
 
                     Label {
@@ -579,15 +717,39 @@ ApplicationWindow {
             }
         }
 
-        // ---- A note, written under the paragraph it goes with.
-        Rectangle {
-            id: noteBar
-            visible: win.noting
+        Rail {
+            anchors.top: flick.top
+            anchors.bottom: flick.bottom
+            anchors.right: parent.right
+            anchors.margins: win.gutter
+            visible: reader.length > 0 && flick.contentHeight > flick.height
+            roomy: flick.margin > 130
+            through: flick.through
+            minutes: Math.round(reader.words * (1 - through) / 230)
+            onSought: to => {
+                gliding.stop()
+                const at = reader.blockAt(to), start = reader.through(at), end = reader.through(at, 1)
+                if (to <= 0) return flick.positionViewAtBeginning()
+                if (to >= 1) return flick.positionViewAtEnd()
+                flick.positionViewAtIndex(at, ListView.Beginning)
+                const on = flick.itemAtIndex(at)
+                if (on && end > start) flick.contentY = Math.min(flick.originY + flick.contentHeight - flick.height,
+                    on.y + on.height * Math.min(1, (to - start) / (end - start)) - to * flick.height)
+            }
+            onLetGo: win.settle()
+        }
+
+        // ---- A line to write on, under the piece: a note, or words to find.
+        component Slip: Rectangle {
             anchors.bottom: parent.bottom
             anchors.left: flick.left
             anchors.right: flick.right
             height: 64
             color: theme.selection
+        }
+        Slip {
+            id: noteBar
+            visible: win.noting
 
             TextField {
                 id: note
@@ -603,6 +765,35 @@ ApplicationWindow {
                 }
                 Keys.onReturnPressed: finish(true)
                 Keys.onEscapePressed: finish(false)
+            }
+        }
+        Slip {
+            id: findBar
+            visible: win.finding
+
+            TextField {
+                id: find
+                property string found: ""
+                anchors.fill: parent
+                anchors.margins: 8
+                rightPadding: count.width + 24
+                placeholderText: qsTr("Search")
+                onTextEdited: found = reader.seek(text, 0)
+                Keys.onReturnPressed: event => found = reader.seek(text, event.modifiers & Qt.ShiftModifier ? -1 : 1)
+                Keys.onEscapePressed: {
+                    text = found = ""
+                    reader.pick(0, 0)
+                    bar.forceActiveFocus()
+                    win.finding = false
+                }
+                Label {
+                    id: count
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: find.found
+                    opacity: win.muted
+                }
             }
         }
 

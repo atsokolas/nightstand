@@ -19,31 +19,25 @@ QString httpsOr(const QString &value, const QString &fallback) {
     return https.match(url).hasMatch() ? url : fallback;
 }
 
-// Text out of stored HTML: the tags gone, the entities a reader meets decoded.
-QString plain(const QString &html) {
+// A character entity at `at`, which moves past it; anything else is itself.
+static QString decoded(QStringView html, qsizetype &at) {
     static const QHash<QString, QString> entities{
         {"amp", "&"}, {"lt", "<"}, {"gt", ">"}, {"quot", "\""}, {"apos", "'"}, {"nbsp", " "},
         {"rsquo", "’"}, {"lsquo", "‘"}, {"rdquo", "”"}, {"ldquo", "“"}, {"mdash", "—"},
         {"ndash", "–"}, {"hellip", "…"}};
-    // A mark within a sentence leaves no space behind: <b>so</b>, not "so ,".
-    static const QRegularExpression inlined(R"(</?(a|abbr|b|cite|code|em|i|mark|q|s|small|span|strong|sub|sup|u)\b[^>]*>)", QRegularExpression::CaseInsensitiveOption),
-        tag("<[^>]*>"), entity("&(#x?[0-9a-f]+|[a-z]+);", QRegularExpression::CaseInsensitiveOption);
-    const QString text = QString(html).remove(inlined).replace(tag, " ");
-    QString out;
-    qsizetype at = 0;
-    for (auto it = entity.globalMatch(text); it.hasNext();) {
-        const auto match = it.next();
-        const QString name = match.captured(1);
-        QString decoded = entities.value(name.toLower(), match.captured());
-        if (name.startsWith('#')) {
-            bool ok = false;
-            const uint code = name.startsWith("#x", Qt::CaseInsensitive) ? name.mid(2).toUInt(&ok, 16) : name.mid(1).toUInt(&ok);
-            decoded = ok && code && code <= 0x10FFFF ? QString::fromUcs4(reinterpret_cast<const char32_t *>(&code), 1) : match.captured();
+    constexpr int Longest = 10;
+    const QStringView rest = html.mid(at, Longest);
+    if (const qsizetype end = rest.indexOf(';'); rest.startsWith('&') && end > 1) {
+        const QString name = rest.mid(1, end - 1).toString().toLower();
+        bool ok = false;
+        const char32_t code = name.startsWith("#x") ? name.mid(2).toUInt(&ok, 16) : name.startsWith('#') ? name.mid(1).toUInt(&ok) : 0;
+        const QString said = ok && code && code <= 0x10FFFF ? QString::fromUcs4(&code, 1) : entities.value(name);
+        if (!said.isEmpty()) {
+            at += end + 1;
+            return said;
         }
-        out += text.mid(at, match.capturedStart() - at) + decoded;
-        at = match.capturedEnd();
     }
-    return out + text.mid(at);
+    return html.mid(at++, 1).toString();
 }
 
 // Text as the window may show it: control and direction-override characters
@@ -55,38 +49,193 @@ QString clip(const QString &text, int length) {
     return flat.size() > length ? flat.left(length).remove(partial) + "…" : flat;
 }
 
-// A piece as the window shows it: headings, paragraphs, quotes and list
-// items, in order. Block tags become breaks marked with their kind; stored
-// plain text splits on its blank lines.
-Blocks blocksOf(const QString &html) {
-    using RE = QRegularExpression;
-    static const RE dropped(R"(<(script|style|figure|nav|aside)\b[\s\S]*?</\1>)", RE::CaseInsensitiveOption),
-        heading(R"(<h[1-6]\b[^>]*>)", RE::CaseInsensitiveOption),
-        quote(R"(<blockquote\b[^>]*>)", RE::CaseInsensitiveOption),
-        item(R"(<li\b[^>]*>)", RE::CaseInsensitiveOption),
-        breaks(R"(</?(p|div|section|article|h[1-6]|blockquote|li|ul|ol|pre|tr|table)\b[^>]*>|<br\s*/?>)", RE::CaseInsensitiveOption),
-        blank(R"(\n\s*\n)"), mark("\x01([hql])");
-    static const QHash<QString, QString> kinds{{"h", "heading"}, {"q", "quote"}, {"l", "item"}};
-    const QString marked = QString(html)
-        .remove(dropped)
-        .replace(heading, "\n\n\x01h")
-        .replace(quote, "\n\n\x01q")
-        .replace(item, "\n\n\x01l")
-        .replace(breaks, "\n\n");
-    // A mark left alone (<blockquote><p>…) passes its kind to the text after it.
-    Blocks blocks;
-    QString pending;
-    for (const QString &part : plain(marked).split(blank)) {
-        const auto found = mark.match(part);
-        const QString text = clip(QString(part).remove(mark), BlockChars);
-        if (found.hasMatch())
-            pending = kinds.value(found.captured(1));
-        if (text.isEmpty())
-            continue;
-        blocks.append({pending.isEmpty() ? QStringLiteral("paragraph") : pending, text});
-        pending.clear();
+// What a tag does to the text around it. Any other leaves a space.
+enum class Tag { Space, Break, Heading, Quote, Item, Caption, Mark, Quiet, Image, Dropped };
+static Tag tagOf(const QString &name) {
+    static const auto tags = [] {
+        QHash<QString, Tag> all;
+        for (const auto &[tag, names] : {
+                 std::pair{Tag::Break, "p div section article ul ol pre tr table br figure"},
+                 {Tag::Heading, "h1 h2 h3 h4 h5 h6"}, {Tag::Quote, "blockquote"}, {Tag::Item, "li"}, {Tag::Caption, "figcaption"},
+                 {Tag::Mark, "a b strong i em cite code s sub sup"}, {Tag::Quiet, "abbr mark q small span u"},
+                 {Tag::Image, "img"}, {Tag::Dropped, "script style nav aside"}})
+            for (const QString &one : QString(names).split(' ')) all.insert(one, tag);
+        return all;
+    }();
+    return tags.value(name, Tag::Space);
+}
+
+static QString attribute(QStringView tag, const char *name) {
+    static const QRegularExpression each(R"re(\s([a-z]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))re", QRegularExpression::CaseInsensitiveOption);
+    for (auto it = each.globalMatchView(tag); it.hasNext();) {
+        const auto match = it.next();
+        if (match.capturedView(1).compare(QLatin1String(name), Qt::CaseInsensitive)) continue;
+        const QString raw = match.captured(2) + match.captured(3) + match.captured(4);
+        QString value;
+        for (qsizetype at = 0; at < raw.size();) value += decoded(raw, at);
+        return value.trimmed();
     }
+    return {};
+}
+
+static bool control(QChar c) {
+    const auto code = c.unicode();
+    return code < 0x20 || (code >= 0x7f && code <= 0x9f) || (code >= 0x202a && code <= 0x202e) || (code >= 0x2066 && code <= 0x2069);
+}
+
+// A piece as the window shows it, in one pass over what is stored: headings,
+// paragraphs, quotes, list items, captions and images, in order. A blank line
+// breaks as a block tag does, since stored plain text has only those.
+Blocks blocksOf(const QString &html) {
+    Blocks blocks;
+    Block block;
+    struct Mark { QString name, tag; };
+    QList<Mark> open;  // the marks around the words here
+    QString kind;      // what the next text is, or a heading or caption until it closes
+    int quotes = 0, lines = 0;
+
+    const auto finish = [&] {
+        lines = 0;
+        block.text = block.text.trimmed();
+        if (block.text.isEmpty()) return;
+        for (auto mark = open.crbegin(); mark != open.crend(); ++mark) block.html += "</" + mark->name + ">";
+        if (block.text.size() > BlockChars) {
+            block.text = clip(block.text, BlockChars);
+            block.html = block.text.toHtmlEscaped();
+        }
+        block.kind = !kind.isEmpty() ? kind : quotes ? "quote" : "paragraph";
+        if (kind == "item") kind.clear();
+        blocks.append(block);
+        block = {};
+    };
+    const auto write = [&](QStringView text) {
+        for (qsizetype at = 0; at < text.size();) {
+            const QChar c = text[at];
+            if (c == '\n' && ++lines == 2) finish();
+            if (c == ' ' || control(c)) {
+                ++at;
+                if (block.text.isEmpty() || block.text.back() == ' ') continue;
+                block.text += ' ';
+                block.html += ' ';
+                continue;
+            }
+            const qsizetype from = at;
+            while (at < text.size() && text[at] != ' ' && !control(text[at])) ++at;
+            QStringView word = text.mid(from, at - from);
+            if (block.text.isEmpty()) {
+                while (!word.isEmpty() && word.front().isSpace()) word = word.mid(1);
+                if (word.isEmpty()) continue;
+                for (const auto &mark : open) block.html += mark.tag;
+            }
+            lines = 0;
+            block.text += word;
+            if (word.contains('<') || word.contains('>') || word.contains('&')) block.html += word.toString().toHtmlEscaped();
+            else block.html += word;
+        }
+    };
+
+    const QStringView source(html);
+    for (qsizetype at = 0; at < source.size() && blocks.size() < MaxBlocks;) {
+        if (source[at] != '<' && source[at] != '&') {
+            const qsizetype from = at;
+            while (at < source.size() && source[at] != '<' && source[at] != '&') ++at;
+            write(source.mid(from, at - from));
+            continue;
+        }
+        const QChar next = at + 1 < source.size() ? source[at + 1] : QChar();
+        const qsizetype end = source[at] == '<' && (next.isLetter() || next == '/' || next == '!' || next == '?') ? source.indexOf('>', at) : -1;
+        if (end < 0) {
+            write(decoded(source, at));
+            continue;
+        }
+        const QStringView tag = source.mid(at, end + 1 - at);
+        at = end + 1;
+        if (tag.startsWith(u"<!--")) {
+            at = qMax(at, source.indexOf(u"-->", end - 2) + 3);
+            continue;
+        }
+        const bool closes = next == '/';
+        qsizetype letters = closes ? 2 : 1;
+        while (letters < tag.size() && tag[letters].isLetterOrNumber()) ++letters;
+        const QString name = tag.mid(closes ? 2 : 1, letters - (closes ? 2 : 1)).toString().toLower();
+        switch (tagOf(name)) {
+        case Tag::Space: write(u" "); break;
+        case Tag::Break: finish(); break;
+        case Tag::Heading: finish(); kind = closes ? "" : "heading"; break;
+        case Tag::Caption: finish(); kind = closes ? "" : "caption"; break;
+        case Tag::Item: finish(); kind = closes ? "" : "item"; break;
+        case Tag::Quote: finish(); quotes = qMax(0, quotes + (closes ? -1 : 1)); break;
+        case Tag::Quiet: break;
+        case Tag::Mark: {
+            QString mark = "<" + name + ">";
+            if (closes) {
+                const auto last = std::find_if(open.rbegin(), open.rend(), [&](const Mark &one) { return one.name == name; });
+                if (last == open.rend()) break;
+                open.erase(std::next(last).base());
+                mark = "</" + name + ">";
+            } else {
+                if (name == "a") {
+                    const QString link = attribute(tag, "href");
+                    if (!link.startsWith("https://") && !link.startsWith("http://")) break;
+                    mark = "<a href=\"" + link.toHtmlEscaped() + "\">";
+                }
+                open.append({name, mark});
+            }
+            if (!block.text.isEmpty()) block.html += mark;
+            break;
+        }
+        case Tag::Image: {
+            // Fetched over https alone; a portrait or a tracking dot is no picture.
+            const QString from = attribute(tag, "src").replace(QRegularExpression("^http:"), "https:");
+            const int width = attribute(tag, "width").toInt(), height = attribute(tag, "height").toInt();
+            if (httpsOr(from, {}).isEmpty() || (width && width <= SmallImage)) {
+                write(u" ");
+                break;
+            }
+            finish();
+            blocks.append({"image", {}, 0, clip(attribute(tag, "alt"), TitleChars).toHtmlEscaped(), from,
+                           width > 0 && height > 0 ? double(height) / width : 0});
+            break;
+        }
+        case Tag::Dropped:
+            if (const auto close = source.indexOf(QString("</" + name), at, Qt::CaseInsensitive); !closes && close >= 0)
+                at = close;
+            break;
+        }
+    }
+    finish();
     return capped(blocks);
+}
+
+QString marked(const Block &block, const QList<Span> &kept) {
+    const QString html = block.html.isEmpty() ? block.text.toHtmlEscaped() : block.html;
+    if (kept.isEmpty()) return html;
+    const auto held = [&](int at) {
+        return std::any_of(kept.cbegin(), kept.cend(), [at](const Span &span) { return at >= span.from && at < span.to; });
+    };
+    // Between any two tags a mark closes and opens again, so none ever cross.
+    QString out;
+    bool on = false;
+    const auto turn = [&](bool to) {
+        if (to != on) out += to ? "<span class=\"kept\">" : "</span>";
+        on = to;
+    };
+    int at = 0;
+    for (qsizetype i = 0; i < html.size(); ++at) {
+        while (i < html.size() && html[i] == '<') {
+            turn(false);
+            const auto end = html.indexOf('>', i) + 1;
+            out += QStringView(html).mid(i, end - i);
+            i = end;
+        }
+        if (i >= html.size()) break;
+        turn(held(at));
+        const auto end = html[i] == '&' ? html.indexOf(';', i) + 1 : i + 1;
+        out += QStringView(html).mid(i, end - i);
+        i = end;
+    }
+    turn(false);
+    return out;
 }
 
 Blocks capped(Blocks blocks) {
@@ -104,8 +253,10 @@ static QString firstOf(const QJsonObject &object, std::initializer_list<const ch
 
 Piece pieceFrom(const QJsonObject &article) {
     const QString title = firstOf(article, {"title"});
+    // An original recovered with its images stands in for an empty save.
+    const QString recovered = article.value("readerMedia").toObject().value("article").toString();
     return {title.isEmpty() ? tr("Untitled") : title, firstOf(article, {"author", "siteName"}),
-            blocksOf(article.value("content").toString())};
+            blocksOf(recovered.isEmpty() ? article.value("content").toString() : recovered)};
 }
 
 QList<Row> readingRows(const QJsonObject &reply) {
@@ -168,10 +319,11 @@ QString importedArticle(const QJsonObject &reply) {
     return {};
 }
 
-// Keep the same UTF-16 offsets and single spaces as the web reader.
+// Keep the same UTF-16 offsets and single spaces as the web reader. An image
+// holds no words, so it takes no room.
 Snapshot::Snapshot(const Blocks &blocks) {
     for (const auto &block : blocks) {
-        if (!starts.isEmpty()) text += ' ';
+        if (!text.isEmpty() && !block.text.isEmpty()) text += ' ';
         starts.append(text.size());
         text += block.text;
     }
@@ -181,7 +333,7 @@ int Snapshot::paragraph(qsizetype offset) const {
     return int(std::upper_bound(starts.cbegin(), starts.cend(), offset) - starts.cbegin()) - 1;
 }
 
-int Snapshot::locate(const QJsonObject &anchor) const {
+qsizetype Snapshot::find(const QJsonObject &anchor) const {
     const QString quote = anchor.value("text").toString().simplified();
     if (quote.isEmpty()) return -1;
     const QString prefix = anchor.value("prefix").toString(), suffix = anchor.value("suffix").toString();
@@ -198,14 +350,26 @@ int Snapshot::locate(const QJsonObject &anchor) const {
             if (rank == 5 || (rank == 4 && expected < 0)) break;
         }
     }
-    return best < 0 ? -1 : paragraph(best);
+    return best;
 }
 
-QJsonObject placeAt(const Blocks &blocks, int cursor) {
+QMap<int, Span> Snapshot::spans(const QJsonObject &anchor) const {
+    QMap<int, Span> spans;
+    const auto from = find(anchor);
+    if (from < 0) return spans;
+    const auto to = from + anchor.value("text").toString().simplified().size();
+    for (int at = paragraph(from); at < starts.size() && starts[at] < to; ++at)
+        spans.insert(at, {int(qMax(qsizetype(0), from - starts[at])), int(to - starts[at])});
+    return spans;
+}
+
+QJsonObject placeAt(const Blocks &blocks, int cursor, Span span) {
     if (cursor < 0 || cursor >= blocks.size()) return {};
+    // An image is found again by the words before it.
+    while (cursor > 0 && blocks[cursor].text.isEmpty()) --cursor;
     const Snapshot snapshot(blocks);
-    const auto offset = snapshot.starts[cursor];
-    const QString quote = blocks[cursor].text.left(AnchorChars);
+    const auto offset = snapshot.starts[cursor] + span.from;
+    const QString quote = span.of(blocks[cursor].text).left(AnchorChars);
     const QJsonObject anchor{
         {"text", quote},
         {"prefix", snapshot.text.left(offset).right(ContextChars)},
@@ -218,7 +382,7 @@ int cursorFor(const Blocks &blocks, const QJsonObject &place) {
     if (blocks.isEmpty() || place.isEmpty()) return 0;
     const Snapshot snapshot(blocks);
     const auto anchor = place.value("anchor").toObject();
-    if (const int at = snapshot.locate(anchor); at >= 0) return at;
+    if (const auto at = snapshot.find(anchor); at >= 0) return snapshot.paragraph(at);
     // Older copies may end before the rest of the quoted passage.
     const QString quote = anchor.value("text").toString();
     if (quote.startsWith(blocks.last().text)) return int(blocks.size()) - 1;

@@ -8,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
+#include <QMap>
 #include <QString>
 #include <QVariantMap>
 #include <QVariantList>
@@ -27,6 +28,7 @@ constexpr int TitleChars = 300;
 constexpr int BlockChars = 20000;
 constexpr int MaxBlocks = 10000;
 constexpr int QuoteChars = 280;
+constexpr int SmallImage = 64;
 
 // Match the web reader’s passage and surrounding context.
 constexpr int AnchorChars = 1600;
@@ -36,11 +38,21 @@ constexpr int ContextChars = 80;
 constexpr int PassageChars = 3;
 
 struct Block {
-    QString kind = QStringLiteral("paragraph");  // heading, paragraph, quote, item
+    QString kind = QStringLiteral("paragraph");  // heading, paragraph, quote, item, caption, image
     QString text;
     int page = 0;                                // a PDF's page, from 1; 0 elsewhere
+    QString html{};                              // the text with its links and emphasis; what an image shows
+    QString image{};                             // where an image is fetched from
+    double shape = 0;                            // its height over its width, when the piece says
 };
 using Blocks = QList<Block>;
+
+// Words within a paragraph; none picked is all of it.
+struct Span {
+    int from = 0, to = 0;
+    bool operator==(const Span &other) const { return from == other.from && to == other.to; }
+    QString of(const QString &text) const { return to > from ? text.mid(from, to - from) : text; }
+};
 
 struct Piece {
     QString title, byline;
@@ -56,11 +68,12 @@ struct Row {
 };
 
 QString httpsOr(const QString &value, const QString &fallback);
-QString plain(const QString &html);
 QString clip(const QString &text, int length);
 
 Blocks blocksOf(const QString &html);
 Blocks capped(Blocks blocks);
+// A paragraph with the words you keep marked, as <span class="kept">.
+QString marked(const Block &block, const QList<Span> &kept);
 Piece pieceFrom(const QJsonObject &article);
 QList<Row> readingRows(const QJsonObject &reply);
 QString articlePath(const QString &id);
@@ -76,12 +89,14 @@ QString importedArticle(const QJsonObject &reply);
 struct Snapshot {
     explicit Snapshot(const Blocks &blocks);
     int paragraph(qsizetype offset) const;
-    int locate(const QJsonObject &anchor) const;
+    qsizetype find(const QJsonObject &anchor) const;
+    // The words an anchor quotes, paragraph by paragraph; empty when they are gone.
+    QMap<int, Span> spans(const QJsonObject &anchor) const;
     QString text;
     QList<qsizetype> starts;
 };
 
-QJsonObject placeAt(const Blocks &blocks, int cursor);
+QJsonObject placeAt(const Blocks &blocks, int cursor, Span span = {});
 int cursorFor(const Blocks &blocks, const QJsonObject &place);
 
 QString problem(int status, const QJsonObject &reply = {});
