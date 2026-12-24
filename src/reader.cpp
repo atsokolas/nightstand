@@ -8,6 +8,11 @@
 #include <QTextBoundaryFinder>
 #include <algorithm>
 
+constexpr int ViewsSecs = 60 * 60;
+// Two words of five letters or more in common is a passage touching a view.
+constexpr int TellingChars = 5;
+constexpr int TouchingWords = 2;
+
 Reader::Reader(Transport *transport, Library *library, FilePicker *picker, QObject *parent)
     : QObject(parent), m_transport(transport), m_library(library), m_picker(picker) {
     if (m_picker) {
@@ -97,6 +102,7 @@ void Reader::setCursor(int cursor) {
     m_cursor = cursor;
     emit cursorChanged();
     pick(0, 0);
+    askView(-1);
 }
 
 void Reader::pick(int from, int to) {
@@ -302,6 +308,8 @@ void Reader::load() {
     if (!entry) return;
     const int seq = ++m_seq;
     m_shown = entry->key;
+    askView(-1);
+    readViews();
     m_piece = {};
     m_marks = {};
     m_kept.clear();
@@ -473,6 +481,40 @@ void Reader::strike() {
     setAdded(added);
 }
 
+// The views you hold, from the copy kept here, then from Noeis when it is old.
+void Reader::readViews() {
+    m_views = m_library->cached("views").value("view").toArray();
+    if (!m_transport->connected() || m_library->age("views") < ViewsSecs) return;
+    m_transport->send("GET", "/api/brief", {}, [this](int status, const QJsonObject &reply) {
+        if (status != 200) return;
+        m_library->cache("views", {{"view", reply.value("view")}});
+        if (m_asking < 0) m_views = reply.value("view").toArray();
+    });
+}
+
+void Reader::askView(int view) {
+    if (view == m_asking) return;
+    m_asking = view;
+    emit viewChanged();
+}
+
+void Reader::nextView() {
+    if (!m_views.isEmpty() && !current()->article.isEmpty() && m_local.contains(m_cursor)) askView((m_asking + 1) % int(m_views.size()));
+}
+
+// Kept as the connection it is, from the piece to the view.
+void Reader::bear(bool supports) {
+    if (m_asking < 0) return;
+    m_library->ink(current()->article, {{"key", "wiki_page:" + m_views[m_asking].toObject().value("id").toString()}, {"kind", supports ? "answers" : "argues"}});
+    askView(-1);
+}
+
+bool Reader::next() {
+    if (m_reading.isEmpty()) return false;
+    open(int(m_opened.size()));
+    return true;
+}
+
 void Reader::step(int by) { moveTo(m_cursor + by); }
 
 void Reader::moveTo(int cursor) {
@@ -510,6 +552,19 @@ void Reader::keep(const QString &note) {
     emit keptChanged();
     setLine(note.trimmed().isEmpty() ? tr("Kept.") : tr("Kept, with your note."));
     m_library->keep(entry->key, entry->article, passage);
+
+    // Asked only when the passage seems to touch a view; `nextView` asks anyway.
+    askView(-1);
+    const QStringList said = Model::stems(text);
+    const auto shares = [&](const QJsonValue &view) {
+        const auto stems = Model::stems(view.toObject().value("held").toString());
+        return std::count_if(stems.cbegin(), stems.cend(), [&](const auto &stem) { return stem.size() >= TellingChars && said.contains(stem); });
+    };
+    QList<QJsonValue> views(m_views.cbegin(), m_views.cend());
+    std::stable_sort(views.begin(), views.end(), [&](const auto &a, const auto &b) { return shares(a) > shares(b); });
+    m_views = {};
+    for (const auto &view : std::as_const(views)) m_views.append(view);
+    if (!m_views.isEmpty() && shares(m_views[0]) >= TouchingWords) nextView();
 }
 
 QString Reader::path() const {

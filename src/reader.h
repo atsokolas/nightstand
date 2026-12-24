@@ -28,6 +28,7 @@ class Reader : public QObject {
     Q_PROPERTY(int cursor READ cursor NOTIFY cursorChanged)
     Q_PROPERTY(int pickedFrom READ pickedFrom NOTIFY pickedChanged)
     Q_PROPERTY(int pickedTo READ pickedTo NOTIFY pickedChanged)
+    Q_PROPERTY(QString view READ view NOTIFY viewChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
     Q_PROPERTY(bool noting READ noting WRITE setNoting NOTIFY notingChanged)
     Q_PROPERTY(QString wall READ wall NOTIFY wallChanged)
@@ -59,6 +60,10 @@ public:
     bool noting() const { return m_noting; }
     void setNoting(bool value);
     QString line() const { return m_line; }
+    // The view you hold that the passage just kept may bear on, as you put it.
+    QString view() const { return m_asking < 0 ? QString() : m_views[m_asking].toObject().value("held").toString(); }
+    Q_INVOKABLE void nextView();
+    Q_INVOKABLE void bear(bool supports);
     // What you hang on the wall at noeis.io, by its name there: '' for a plain
     // wall, a painting, or 'landscape/style' for a sky.
     QString wall() const { return m_wall; }
@@ -75,6 +80,10 @@ public:
     Q_INVOKABLE void select(int index, const QString &passage = {});
     // A piece of Noeis's in its room, and a file of yours here.
     Q_INVOKABLE void open(int index);
+    // The first piece that waits; false when none does.
+    Q_INVOKABLE bool next();
+    // Whether what is open here is a file of yours.
+    Q_INVOKABLE bool mine() const { return current() && !current()->file.isEmpty(); }
     Q_INVOKABLE void step(int by);
     // The paragraph you are reading now, by key or by scrolling to it.
     Q_INVOKABLE void moveTo(int cursor);
@@ -103,6 +112,7 @@ signals:
     void addedChanged();
     void notingChanged();
     void lineChanged();
+    void viewChanged();
     void wallChanged();
 
 private:
@@ -120,6 +130,8 @@ private:
     void ask(int seq, const QString &article);
     void setAdded(const QJsonArray &added);
     int connection() const;
+    void readViews();
+    void askView(int view);
     void upload(const QString &sha, const QString &file);
     void prefetch(int from, int seq);
     void setCursor(int cursor);
@@ -149,6 +161,10 @@ private:
     QString m_passage;
     QJsonArray m_added;
     int m_cursor = 0;
+    // Your views, those that share most words with the passage just kept first,
+    // and the one asked about.
+    QJsonArray m_views;
+    int m_asking = -1;
     Model::Span m_picked;
     QString m_line;
     QString m_wall;

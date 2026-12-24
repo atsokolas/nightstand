@@ -65,6 +65,11 @@ void Library::cache(const QString &key, const QJsonObject &value) {
         {key, json(value), QDateTime::currentSecsSinceEpoch()});
 }
 
+qint64 Library::age(const QString &key) const {
+    auto query = run(m_db, "SELECT at FROM copies WHERE key = ?", {key});
+    return QDateTime::currentSecsSinceEpoch() - (query.next() ? query.value(0).toLongLong() : 0);
+}
+
 int Library::place(const QString &key) const {
     auto query = run(m_db, "SELECT cursor FROM places WHERE key = ?", {key});
     return query.next() ? query.value(0).toInt() : -1;

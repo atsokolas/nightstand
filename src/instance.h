@@ -7,12 +7,12 @@
 // One reading window per person. A second `nightstand open <file>` or
 // `nightstand read <piece>` (or the launcher, or a file manager) hands what it
 // was asked for to the window already up through a socket only this user can
-// reach, and leaves.
+// reach, and leaves. What you keep, asked from any app, is a window of its own.
 class Instance : public QObject {
     Q_OBJECT
 
 public:
-    explicit Instance(const QString &name = defaultName(), QObject *parent = nullptr);
+    explicit Instance(const QString &name = defaultName("nightstand"), QObject *parent = nullptr);
 
     // What is asked for is a file's whole path, or a piece: its id, and after a
     // slash the passage to open at.
@@ -22,9 +22,12 @@ public:
     inline static const QString Room = QStringLiteral("room:");
     static QString roomRequest(const QStringList &arguments);
 
-    static QString defaultName();
+    // The next piece, undisturbed; or back from it.
+    inline static const QString Quiet = QStringLiteral("quiet");
+
+    static QString defaultName(const QString &window);
     // False when no window is listening, so this one should be it.
-    static bool handOff(const QStringList &asked, const QString &name = defaultName());
+    static bool handOff(const QStringList &asked, const QString &name = defaultName("nightstand"));
     bool listen();
 
 signals:

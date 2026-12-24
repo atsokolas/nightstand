@@ -69,6 +69,10 @@ struct Row {
 
 QString httpsOr(const QString &value, const QString &fallback);
 QString clip(const QString &text, int length);
+// The words of a text, once each and in order, cut to their first letters so
+// that invest, investor and investing are one.
+constexpr int StemChars = 6;
+QStringList stems(const QString &text);
 
 Blocks blocksOf(const QString &html);
 Blocks capped(Blocks blocks);

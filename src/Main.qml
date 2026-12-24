@@ -113,7 +113,9 @@ ApplicationWindow {
         ["h", qsTr("Keep this paragraph")],
         ["a", qsTr("Keep it with a note")],
         ["i  x", qsTr("Ink or strike what it added")],
+        ["v", qsTr("Does this bear on a view you hold?")],
         ["o", qsTr("Open it on noeis.io")],
+        ["F11", qsTr("Read undisturbed")],
         ["+  −", qsTr("Larger and smaller type")],
         ["[  ]", qsTr("Narrower and wider page")],
         ["f", qsTr("Book or desktop typeface")],
@@ -140,6 +142,22 @@ ApplicationWindow {
 
     onClosing: reader.stopHere()
 
+    // Full screen is reading undisturbed: nothing but the page here, and the
+    // desktop hushed (quiet.sh). Asked for from the desktop, it opens the next
+    // piece, unless you are in one.
+    readonly property bool quiet: visibility === Window.FullScreen
+    function hush() { visibility = quiet ? Window.Windowed : Window.FullScreen }
+    function undisturbed() {
+        const within = reading ? reader.mine() : /[?&]articleId=/.test(room.item.url)
+        if (!quiet && !within && !reader.next()) visit(here)
+        hush()
+    }
+    Shortcut {
+        context: Qt.ApplicationShortcut
+        sequence: "F11"
+        onActivated: win.hush()
+    }
+
     // Reading keys rest while a note or a search is being written, and in a room.
     component ReadingKey: Shortcut {
         context: Qt.ApplicationShortcut
@@ -156,11 +174,12 @@ ApplicationWindow {
     ReadingKey { sequences: [StandardKey.Copy]; enabled: win.reading && !win.noting && !win.finding && reader.pickedTo > 0; onActivated: flick.itemAtIndex(reader.cursor)?.copy() }
     ReadingKey { sequence: "H"; onActivated: reader.keep("") }
     ReadingKey { sequence: "A"; enabled: win.reading && !win.noting && !win.finding && reader.cursor < reader.length; onActivated: { reader.noting = true; note.forceActiveFocus() } }
+    ReadingKey { sequence: "V"; onActivated: reader.nextView() }
     ReadingKey { sequence: "O"; onActivated: if (reader.path()) win.visit(win.placeOf(reader.path()) || 2, reader.path()) }
     ReadingKey { sequence: "I"; onActivated: reader.ink() }
     ReadingKey { sequence: "X"; onActivated: reader.strike() }
-    ReadingKey { sequences: ["+", "="]; onActivated: win.sized(1) }
-    ReadingKey { sequence: "-"; onActivated: win.sized(-1) }
+    ReadingKey { sequences: ["+", "="]; onActivated: reader.view ? reader.bear(true) : win.sized(1) }
+    ReadingKey { sequence: "-"; onActivated: reader.view ? reader.bear(false) : win.sized(-1) }
     ReadingKey { sequence: "["; onActivated: win.widened(-2) }
     ReadingKey { sequence: "]"; onActivated: win.widened(2) }
     ReadingKey { sequence: "F"; onActivated: page.book = !page.book }
@@ -249,6 +268,8 @@ ApplicationWindow {
         id: bar
         anchors.left: parent.left
         anchors.right: parent.right
+        visible: !win.quiet
+        height: visible ? implicitHeight : 0
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
         places: win.places
@@ -292,11 +313,11 @@ ApplicationWindow {
         // ---- The list, beside the piece when there is room.
         Column {
             id: list
-            visible: win.wide
+            visible: win.wide && !win.quiet
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.margins: win.gutter
-            width: win.wide ? 260 : 0
+            width: visible ? 260 : 0
             spacing: 4
 
             ListView {
@@ -805,6 +826,40 @@ ApplicationWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: find.found
                     opacity: win.muted
+                }
+            }
+        }
+
+        // ---- After keeping: the view it may bear on, let go by reading on.
+        Slip {
+            visible: reader.view !== "" && !win.noting && !win.finding
+            height: asked.implicitHeight + 24
+            Column {
+                id: asked
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Label {
+                    text: qsTr("Does this bear on a view you hold?")
+                    opacity: win.muted
+                    font.pixelSize: 12
+                }
+                Label {
+                    width: parent.width
+                    text: reader.view
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                    font.family: win.face
+                    font.pixelSize: 16
+                }
+                Label {
+                    text: "+  " + qsTr("Supports it") + "      −  " + qsTr("Argues against it") + "      v  " + qsTr("Another view")
+                    color: theme.accent
+                    font.pixelSize: 12
                 }
             }
         }

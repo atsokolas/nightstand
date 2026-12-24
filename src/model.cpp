@@ -1,6 +1,7 @@
 #include "model.h"
 
 #include <algorithm>
+#include <QSet>
 #include <QCoreApplication>
 #include <QHash>
 #include <QRegularExpression>
@@ -47,6 +48,23 @@ QString clip(const QString &text, int length) {
         space(R"(\s+)"), partial(R"(\s+\S*$)");
     const QString flat = QString(text).replace(controls, " ").replace(space, " ").trimmed();
     return flat.size() > length ? flat.left(length).remove(partial) + "…" : flat;
+}
+
+QStringList stems(const QString &text) {
+    QStringList stems;
+    QSet<QString> seen;
+    const QString lower = text.toLower();
+    for (qsizetype at = 0; at < lower.size();) {
+        const auto from = at;
+        while (at < lower.size() && lower[at].isLetterOrNumber()) ++at;
+        if (at - from >= PassageChars)
+            if (const QString stem = lower.mid(from, qMin<qsizetype>(at - from, StemChars)); !seen.contains(stem)) {
+                seen.insert(stem);
+                stems.append(stem);
+            }
+        while (at < lower.size() && !lower[at].isLetterOrNumber()) ++at;
+    }
+    return stems;
 }
 
 // What a tag does to the text around it. Any other leaves a space.

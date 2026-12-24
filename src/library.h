@@ -25,6 +25,8 @@ public:
     // Copies, keyed "nightstand" or by a piece's key.
     QJsonObject cached(const QString &key) const;
     void cache(const QString &key, const QJsonObject &value);
+    // How many seconds ago a copy was made; one there is not is as old as can be.
+    qint64 age(const QString &key) const;
 
     int place(const QString &key) const;
     // Stops here, and tells Noeis when the piece is a Library source. Only the

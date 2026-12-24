@@ -51,5 +51,13 @@
   "Narrower and wider page": "ページを狭く・広く",
   "Book or desktop typeface": "本の書体・デスクトップの書体",
   "Pick a sentence": "文を選ぶ",
-  "Next and previous page": "次・前のページ"
+  "Next and previous page": "次・前のページ",
+  "What do you keep about this?": "これについて何を残していますか？",
+  "Nothing you keep says that.": "残したものにそれはありません。",
+  "Paste it with its source": "出典つきで貼り付け",
+  "Does this bear on a view you hold?": "あなたの見解に関わりますか？",
+  "Supports it": "支持する",
+  "Argues against it": "反対する",
+  "Another view": "別の見解",
+  "Read undisturbed": "静かに読む"
 }

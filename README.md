@@ -24,6 +24,18 @@ sign out there and the window closes. Reopen it for the new connection.
   the reading list goes on using the desktop's connection, and works without it.
   The Omarchy panel uses these same numbers to open a room in the existing window.
   Links to other sites open in your browser.
+- **What you keep, from any app.** Highlight some words anywhere and run
+  `nightstand recall`, from a key: a small window shows the passages you keep
+  that share the most with them. Type to ask something else. Enter pastes the
+  one you chose where you were, with its source, into a note in Think or an
+  email alike; Ctrl+Enter opens it. It answers from this desktop, offline too,
+  and is gone from memory when it closes.
+- **Undisturbed.** F11, or `nightstand quiet` from a key: full screen, with
+  notifications silenced and the screen warmed, on the next piece unless you
+  are in one. Leaving puts back only what it changed.
+- **A question about your views.** Keep a passage that touches a view you hold
+  and it asks whether it supports it or argues against it. Your answer is the
+  connection, kept on that view's page.
 - **Where you stopped is remembered**, here and on Noeis, so the web and the
   iPad open at the same paragraph, and this opens where you stopped on them.
 - **Your wall.** What you hang on the wall at noeis.io (Settings > Appearance)
@@ -66,6 +78,7 @@ sign out there and the window closes. Reopen it for the new connection.
 | `h` | Keep what is picked, or this paragraph |
 | `a` | Keep it with a note (Enter keeps, Escape lets it go) |
 | `i` `x` | At the end: ink what it added, or strike it |
+| `v` | After keeping: ask about a view you hold, then the next; `+` it supports it, `-` it argues against it, or read on |
 | `o` | Open the piece, or the connection you are on, in its room |
 | `Esc` | Back to the room you came from |
 | `+` `-` | Larger and smaller type |
@@ -74,6 +87,7 @@ sign out there and the window closes. Reopen it for the new connection.
 | `Ctrl+O` | Open a book or document, in the desktop's own file chooser |
 | `1`–`9` | Home, Library, Books, Think, Wiki, Editions, Judgment, Museum, Work |
 | `Ctrl` + a number | The same from inside a room; `Ctrl+0` returns to the piece you are reading |
+| `F11` | Read undisturbed, and back |
 | `q` | Quit |
 | `?` | These keys |
 
@@ -95,11 +109,20 @@ nightstand keep <article-id> --text "The passage." --note "Why." --json
 nightstand open [file]
 nightstand room <0-9>  # 0 returns to the piece you are reading, 1–9 select a room
 nightstand read <article-id> [passage-id]
+nightstand recall [words]  # what you keep about them, or about what is highlighted
+nightstand quiet           # the next piece, undisturbed; again to come back
 nightstand skill install   # teaches Claude these commands
 ```
 
 `keep` answers `{"status":"kept"}`, or `{"status":"queued"}` when Noeis cannot
 be reached and the passage will be sent later.
+
+Keys for the last two go in `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + ALT + M", "What you keep", "nightstand recall")
+o.bind("SUPER + ALT + R", "Read undisturbed", "nightstand quiet")
+```
 
 ## Build
 

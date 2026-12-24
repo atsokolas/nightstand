@@ -18,6 +18,7 @@
 #include "model.h"
 #include "noeis.h"
 #include "reader.h"
+#include "recall.h"
 #include "sky.h"
 #include "theme.h"
 #include "translator.h"
@@ -463,6 +464,112 @@ private slots:
         QTRY_VERIFY(reader.line().startsWith("Offline"));
     }
 
+    // Everything kept answers from this desktop, the rarer the shared words the better.
+    void recallFindsWhatYouKeep() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        QJsonArray items;
+        for (int i = 0; i < 40; ++i)
+            items.append(QJsonObject{{"_id", QString::number(i)}, {"articleId", "a"}, {"articleTitle", "Filler"}, {"text", QStringLiteral("The people said plain thing%1.").arg(i)}});
+        items.append(QJsonObject{{"_id", "p"}, {"articleId", "a7"}, {"articleTitle", "On Patience"}, {"createdAt", "2025-03-04T12:00:00Z"}, {"text", "Investors who wait let compounding work."}});
+        items.append(QJsonObject{{"_id", "q"}, {"articleId", "a8"}, {"articleTitle", ""}, {"text", "Compounding needs quiet people."}});
+        noeis.answers["GET /api/highlights/all"] = {200, {{"items", items}}};
+        Library library(&noeis, dir.path());
+        const auto ids = [](const Recall &recall) {
+            QStringList ids;
+            for (const auto &one : recall.found()) ids << one.toMap().value("id").toString();
+            return ids;
+        };
+        Recall recall(&noeis, &library);
+        recall.ask("compounding");
+        QTRY_VERIFY(recall.ready());
+        QCOMPARE(ids(recall), QStringList({"q", "p"}));                       // asked before they came, answered when they did
+        recall.ask("The people investing patiently in compounding");
+        QCOMPARE(ids(recall).first(), QString("p"));                          // investing finds investors
+        QCOMPARE(recall.quote(0), QString("“Investors who wait let compounding work.” — On Patience"));
+        recall.ask("comp");                                                   // a word half typed
+        QCOMPARE(ids(recall).size(), 2);
+        recall.ask("nowhere");
+        QVERIFY(ids(recall).isEmpty());
+        recall.ask("");
+        QVERIFY(ids(recall).isEmpty());
+
+        noeis.online = false;                                                 // the copy is fresh: nothing is asked, and it answers
+        Recall offline(&noeis, &library);
+        offline.ask("compounding");
+        QCOMPARE(ids(offline).size(), 2);
+        QCOMPARE(noeis.count("GET", "/api/highlights/all"), 1);
+    }
+
+    // A passage that touches a view asks which way, and the answer is the connection.
+    void aKeptPassageMayBearOnAView() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.answers["GET /articles/a1"] = {200, article("On Patience", {"Patient investors outlast clever ones.", "Nothing here."})};
+        noeis.answers["GET /api/brief"] = {200, {{"view", QJsonArray{
+            QJsonObject{{"id", "v1"}, {"held", "Rates will fall."}}, QJsonObject{{"id", "v2"}, {"held", "Clever investors lose to patient ones."}}}}}};
+        noeis.answers["POST /articles/a1/highlights"] = {200, {}};
+        noeis.answers["POST /api/added/a1/ink"] = {200, {}};
+        Library library(&noeis, dir.path());
+        Reader reader(&noeis, &library);
+        reader.openPiece("a1");
+        QTRY_COMPARE(reader.length(), 2);
+        QTRY_VERIFY(library.age("views") < 60);
+        reader.nextView();
+        QVERIFY(reader.view().isEmpty());                                     // nothing kept, nothing asked
+        reader.keep();
+        QCOMPARE(reader.view(), QString("Clever investors lose to patient ones."));
+        reader.nextView();
+        QCOMPARE(reader.view(), QString("Rates will fall."));
+        reader.nextView();
+        reader.bear(false);
+        QVERIFY(reader.view().isEmpty());
+        QTRY_COMPARE(noeis.count("POST", "/api/added/a1/ink"), 1);
+        QCOMPARE(noeis.sent.last().body, QJsonObject({{"key", "wiki_page:v2"}, {"kind", "argues"}}));
+        reader.moveTo(1);
+        reader.keep();
+        QVERIFY(reader.view().isEmpty());                                     // it touches none, so none is offered
+        reader.nextView();
+        QVERIFY(!reader.view().isEmpty());                                    // but can be asked for
+        reader.moveTo(0);
+        QVERIFY(reader.view().isEmpty());
+    }
+
+    // The desktop is hushed only where it was not, and put back as it was.
+    void quietPutsBackOnlyWhatItChanged() {
+        QTemporaryDir dir;
+        const auto tool = [&](const QString &name, const QByteArray &body) {
+            write(dir.path() + "/" + name, "#!/bin/bash\n" + body);
+            QFile::setPermissions(dir.path() + "/" + name, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        };
+        tool("omarchy-shell", "[[ $2 == isDnd ]] && cat $S/dnd; [[ $2 == setDnd ]] && echo $3 > $S/dnd; true\n");
+        tool("omarchy-toggle-nightlight", "n=$(cat $S/night); [[ $1 == --status ]] && { echo \"{\\\"enabled\\\":$n}\"; exit; }; [[ $n == true ]] && echo false > $S/night || echo true > $S/night\n");
+        const auto is = [&](const QString &name) { QFile file(dir.path() + "/" + name); return file.open(QIODevice::ReadOnly) ? QString(file.readAll().trimmed()) : QString(); };
+        const auto quiet = [&](const QString &to) {
+            QProcess run;
+            auto env = QProcessEnvironment::systemEnvironment();
+            env.insert("PATH", dir.path() + ":" + env.value("PATH"));
+            env.insert("S", dir.path());
+            env.insert("XDG_STATE_HOME", dir.path());
+            run.setProcessEnvironment(env);
+            run.start("bash", {QFINDTESTDATA("../src/quiet.sh"), to});
+            QVERIFY(run.waitForFinished());
+            QCOMPARE(run.exitCode(), 0);
+        };
+        for (const QString dnd : {"on", "off"})
+            for (const QString night : {"true", "false"}) {
+                write(dir.path() + "/dnd", dnd.toUtf8());
+                write(dir.path() + "/night", night.toUtf8());
+                quiet("off");                                                 // nothing to undo
+                QCOMPARE(is("dnd") + is("night"), dnd + night);
+                quiet("on");
+                QCOMPARE(is("dnd") + is("night"), QString("ontrue"));
+                quiet("on");                                                  // twice is once
+                quiet("off");
+                QCOMPARE(is("dnd") + is("night"), dnd + night);
+            }
+    }
+
     // From the list, a piece of Noeis's opens in its room and a file of yours here.
     void theListOpensPiecesInTheirRoom() {
         QTemporaryDir dir;
@@ -512,7 +619,7 @@ private slots:
         Reader reader(&noeis, &library);
         reader.openPiece("a1");
         QTRY_COMPARE(reader.length(), 3);
-        const auto picked = [&] { return QPair(reader.pickedFrom(), reader.pickedTo()); };
+        const auto picked = [&] { return qMakePair(reader.pickedFrom(), reader.pickedTo()); };
         reader.pickSentence();
         QCOMPARE(picked(), qMakePair(0, 5));
         reader.pickSentence();

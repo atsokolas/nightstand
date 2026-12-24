@@ -51,5 +51,13 @@
   "Narrower and wider page": "หน้าแคบลงและกว้างขึ้น",
   "Book or desktop typeface": "แบบอักษรหนังสือหรือเดสก์ท็อป",
   "Pick a sentence": "เลือกประโยค",
-  "Next and previous page": "หน้าถัดไปและก่อนหน้า"
+  "Next and previous page": "หน้าถัดไปและก่อนหน้า",
+  "What do you keep about this?": "คุณเก็บอะไรไว้เกี่ยวกับเรื่องนี้",
+  "Nothing you keep says that.": "ไม่มีสิ่งที่คุณเก็บไว้กล่าวเช่นนั้น",
+  "Paste it with its source": "วางพร้อมแหล่งที่มา",
+  "Does this bear on a view you hold?": "เรื่องนี้เกี่ยวกับมุมมองของคุณหรือไม่",
+  "Supports it": "สนับสนุน",
+  "Argues against it": "โต้แย้ง",
+  "Another view": "มุมมองอื่น",
+  "Read undisturbed": "อ่านโดยไม่ถูกรบกวน"
 }

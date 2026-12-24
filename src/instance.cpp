@@ -24,10 +24,10 @@ QString Instance::roomRequest(const QStringList &arguments) {
 
 // The user's runtime directory is theirs alone; without one, a name that
 // carries their uid.
-QString Instance::defaultName() {
+QString Instance::defaultName(const QString &window) {
     const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    return runtime.isEmpty() ? QDir::tempPath() + QStringLiteral("/nightstand-%1.sock").arg(getuid())
-                             : runtime + "/nightstand.sock";
+    return runtime.isEmpty() ? QDir::tempPath() + QStringLiteral("/%1-%2.sock").arg(window).arg(getuid())
+                             : runtime + "/" + window + ".sock";
 }
 
 bool Instance::handOff(const QStringList &asked, const QString &name) {
