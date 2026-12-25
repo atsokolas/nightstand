@@ -5,6 +5,7 @@ pkgdesc="Keep what you read, and find it again from any app"
 arch=('x86_64' 'aarch64')
 url='https://github.com/atsokolas/nightstand'
 license=('ISC')
+options=('!debug')
 # qt6-webengine shows the rooms and carries Qt PDF; noto-fonts is the book face; libarchive's
 # bsdtar reads EPUBs; wl-clipboard is what it pastes from; the portal is the file chooser.
 depends=('hicolor-icon-theme' 'qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-webengine' 'noto-fonts' 'libarchive' 'wl-clipboard' 'xdg-utils' 'xdg-desktop-portal')
