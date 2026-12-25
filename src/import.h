@@ -15,6 +15,9 @@ struct Read {
     QString source;
 };
 
+// Passages long out of copyright, to try it with.
+inline const QString Shelf = QStringLiteral(":/shelf.csv");
+
 bool readable(const QString &path);
 Read read(const QString &path);
 // What is on this desktop to bring in, each {name, path}: Obsidian's own

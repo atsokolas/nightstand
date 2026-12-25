@@ -79,5 +79,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Scaoil easpórtáil Kindle nó Readwise anseo, nó fillteán nótaí.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Fanann sé ar an deasc seo. Ceangail Noeis ar an mbarra chun do shleachta a shioncronú.",
   "Brought in: %1": "Tugtha isteach: %1",
-  "Nothing to keep was found there.": "Níor aimsíodh aon rud le coinneáil ansin."
+  "Nothing to keep was found there.": "Níor aimsíodh aon rud le coinneáil ansin.",
+  "Nothing yet? Borrow a shelf of old books": "Dada fós? Faigh seilf seanleabhar ar iasacht",
+  "Give back the borrowed shelf": "Tabhair an tseilf iasachta ar ais",
+  "Now highlight this line, and press %1.": "Anois aibhsigh an líne seo agus brúigh %1.",
+  "Copy as a picture": "Cóipeáil mar phictiúr"
 }

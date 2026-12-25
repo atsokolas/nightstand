@@ -14,6 +14,7 @@ says to connect, ask them to connect there. `recall` and `import` need none. Not
 | `nightstand next --json` | The first item in Reading now or Up next: `{"id","title","detail","minutes","url"}`, or `null` when nothing waits |
 | `nightstand keep <id> --text "…" [--note "…"] [--page N] --json` | Keeps a passage from that piece, with a note beside it if given; `{"status":"kept"}`, or `"queued"` when Noeis cannot be reached and it will be sent later |
 | `nightstand recall --json <words>` | The passages the user keeps that share the most with those words, best first, from the copy on this desktop: `{"passages":[{"id","article","text","note","title","when","url"}]}`; one held only here has a `file`, or neither |
+| `nightstand fortune` | One passage they keep, by chance, with its source |
 | `nightstand import <path>` | Brings in a Kindle's `My Clippings.txt`, a Readwise CSV or a folder of Markdown; without a path, lists what is on this desktop to bring in |
 | `nightstand read <id>` | Opens that piece in the reading window |
 | `nightstand open [file]` | Opens the window on Home, or an EPUB, PDF or Markdown file if one is named |

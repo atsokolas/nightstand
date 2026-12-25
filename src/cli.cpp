@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QTimer>
@@ -17,7 +18,7 @@
 namespace Cli {
 
 bool handles(const QStringList &arguments) {
-    static const QStringList commands{"next", "keep", "gather", "import", "skill"};
+    static const QStringList commands{"next", "keep", "gather", "import", "fortune", "skill"};
     return commands.contains(arguments.value(0)) || (arguments.value(0) == "recall" && arguments.contains("--json"));
 }
 
@@ -125,6 +126,16 @@ static int import(const QString &path, Library &library, QTextStream &out, QText
     return 0;
 }
 
+// One passage you keep, by chance, for a terminal to open with; from the shelf
+// that is lent until you keep any.
+static int fortune(const Library &library, QTextStream &out) {
+    QJsonArray passages = library.cached(Library::Passages).value("items").toArray();
+    for (const auto &held : library.held()) passages.append(held);
+    if (passages.isEmpty()) passages = Import::read(Import::Shelf).passages;
+    out << Recall::quote(Recall::shown(passages[QRandomGenerator::global()->bounded(passages.size())].toObject())) << "\n";
+    return 0;
+}
+
 static int installSkill(QTextStream &out, QTextStream &err) {
     QFile skill(":/skill/SKILL.md");
     const QString path = QDir::homePath() + "/.claude/skills/nightstand/SKILL.md";
@@ -152,9 +163,10 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
     if (command == "next") return next(asJson, transport, library, out, err);
     if (command == "recall") return recall(positional.mid(1).join(' '), transport, library, out, err);
     if (command == "import") return import(positional.value(1), library, out, err);
+    if (command == "fortune") return fortune(library, out);
     if (command == "gather") return gather(transport, library, out);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | import [path] | skill install"));
+    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | import [path] | fortune | skill install"));
 }
 
 }

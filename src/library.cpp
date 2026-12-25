@@ -40,6 +40,7 @@ Library::Library(Transport *transport, const QString &directory, const QString &
              " key TEXT NOT NULL, article TEXT NOT NULL, body TEXT NOT NULL)",
              "CREATE TABLE IF NOT EXISTS here.passages (id TEXT PRIMARY KEY, source TEXT NOT NULL, json TEXT NOT NULL)"})
         query.exec(statement);
+    if (!m_alone) hold({}, Lent);
 }
 
 Library::~Library() {
@@ -153,7 +154,7 @@ int Library::hold(const QJsonArray &passages, const QString &source) {
         const QString words = passage.value("articleTitle").toString() + '\0' + passage.value("text").toString();
         const QString id = "here:" + QCryptographicHash::hash(words.toUtf8(), QCryptographicHash::Sha1).toHex();
         passage["_id"] = id;
-        if (passage.value("createdAt").toString().isEmpty()) passage["createdAt"] = now;
+        if (source != Lent && passage.value("createdAt").toString().isEmpty()) passage["createdAt"] = now;
         put.bindValue(":id", id);
         put.bindValue(":source", source.isNull() ? QString("") : source);
         put.bindValue(":json", json(passage));

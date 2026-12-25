@@ -78,5 +78,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Перетягніть сюди експорт із Kindle чи Readwise або теку з нотатками.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Усе лишається на цьому комп’ютері. Під’єднайте Noeis на панелі, щоб синхронізувати уривки.",
   "Brought in: %1": "Перенесено: %1",
-  "Nothing to keep was found there.": "Там не знайшлося нічого для збереження."
+  "Nothing to keep was found there.": "Там не знайшлося нічого для збереження.",
+  "Nothing yet? Borrow a shelf of old books": "Ще нічого немає? Позичте полицю старих книжок",
+  "Give back the borrowed shelf": "Повернути позичену полицю",
+  "Now highlight this line, and press %1.": "Тепер виділіть цей рядок і натисніть %1.",
+  "Copy as a picture": "Копіювати як зображення"
 }

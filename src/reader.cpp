@@ -271,6 +271,11 @@ void Reader::bringIn(const QString &path) {
     reading->setFuture(QtConcurrent::run(Import::read, path));
 }
 
+void Reader::borrow(bool lent) {
+    m_library->hold(lent ? Import::read(Import::Shelf).passages : QJsonArray(), Library::Lent);
+    emit borrowedChanged();
+}
+
 void Reader::shut() {
     stopHere();
     m_index = -1;

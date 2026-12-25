@@ -2,6 +2,7 @@
 // time, keep the passages worth keeping, and see what each piece added.
 
 #include <malloc.h>
+#include <QBuffer>
 #include <QClipboard>
 #include <QEventLoop>
 #include <QJsonDocument>
@@ -75,12 +76,16 @@ public slots:
     // Onto the clipboard, where it stays, then into the window you came from,
     // which has the keyboard again a moment after this one is gone.
     void paste(const QString &quote) {
-        QProcess copy;
-        copy.start("wl-copy", {"--type", "text/plain"});
-        copy.write(quote.toUtf8());
-        copy.closeWriteChannel();
-        copy.waitForFinished(1000);
+        copy("text/plain", quote.toUtf8());
         QProcess::startDetached("sh", {"-c", "sleep 0.15; hyprctl dispatch o.universal_paste"});
+        m_window->close();
+    }
+    // To post anywhere.
+    void picture(const QVariant &card) {
+        QByteArray png;
+        QBuffer buffer(&png);
+        card.value<QImage>().save(&buffer, "PNG");
+        copy("image/png", png);
         m_window->close();
     }
     void keep(const QString &text, const QString &note) {
@@ -98,6 +103,14 @@ public slots:
     }
 
 private:
+    static void copy(const QString &type, const QByteArray &what) {
+        QProcess copy;
+        copy.start("wl-copy", {"--type", type});
+        copy.write(what);
+        copy.closeWriteChannel();
+        copy.waitForFinished(1000);
+    }
+
     QQuickWindow *m_window;
     Library *m_library;
     QProcess m_from;
@@ -135,6 +148,7 @@ static int smallWindow(QGuiApplication &app, const QString &name, Transport &tra
             QObject::connect(app.clipboard(), &QClipboard::selectionChanged, window, hear);
             QObject::connect(window, &QWindow::activeChanged, window, hear);
             QObject::connect(window, SIGNAL(pasted(QString)), &hands, SLOT(paste(QString)));
+            QObject::connect(window, SIGNAL(pictured(QVariant)), &hands, SLOT(picture(QVariant)));
             QObject::connect(window, SIGNAL(kept(QString, QString)), &hands, SLOT(keep(QString, QString)));
         }
 

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle හෝ Readwise අපනයනයක් හෝ සටහන් ෆෝල්ඩරයක් මෙතැනට දමන්න.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "එය මෙම පරිගණකයේම පවතී. ඔබේ කොටස් සමමුහුර්ත කිරීමට තීරුවෙන් Noeis සම්බන්ධ කරන්න.",
   "Brought in: %1": "ගෙන ආ ගණන: %1",
-  "Nothing to keep was found there.": "එහි තබා ගැනීමට කිසිවක් හමු නොවීය."
+  "Nothing to keep was found there.": "එහි තබා ගැනීමට කිසිවක් හමු නොවීය.",
+  "Nothing yet? Borrow a shelf of old books": "තවම කිසිවක් නැද්ද? පැරණි පොත් රාක්කයක් ණයට ගන්න",
+  "Give back the borrowed shelf": "ණයට ගත් රාක්කය ආපසු දෙන්න",
+  "Now highlight this line, and press %1.": "දැන් මෙම පේළිය උද්දීපනය කර %1 ඔබන්න.",
+  "Copy as a picture": "පින්තූරයක් ලෙස පිටපත් කරන්න"
 }

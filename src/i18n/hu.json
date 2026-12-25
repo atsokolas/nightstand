@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Húzz ide egy Kindle- vagy Readwise-exportot, vagy egy jegyzetmappát.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Ezen a gépen marad. A részletek szinkronizálásához csatlakoztasd a Noeist a sávon.",
   "Brought in: %1": "Behozva: %1",
-  "Nothing to keep was found there.": "Nem volt ott semmi megtartani való."
+  "Nothing to keep was found there.": "Nem volt ott semmi megtartani való.",
+  "Nothing yet? Borrow a shelf of old books": "Még semmi? Kölcsönözz egy polcnyi régi könyvet",
+  "Give back the borrowed shelf": "A kölcsönzött polc visszaadása",
+  "Now highlight this line, and press %1.": "Most jelöld ki ezt a sort, és nyomd meg: %1.",
+  "Copy as a picture": "Másolás képként"
 }

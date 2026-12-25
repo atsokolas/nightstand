@@ -75,5 +75,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Thả tệp xuất từ Kindle hay Readwise, hoặc một thư mục ghi chú vào đây.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Mọi thứ ở lại trên máy này. Kết nối Noeis trên thanh để đồng bộ các đoạn của bạn.",
   "Brought in: %1": "Đã mang vào: %1",
-  "Nothing to keep was found there.": "Không tìm thấy gì để giữ ở đó."
+  "Nothing to keep was found there.": "Không tìm thấy gì để giữ ở đó.",
+  "Nothing yet? Borrow a shelf of old books": "Chưa có gì? Mượn một kệ sách cũ",
+  "Give back the borrowed shelf": "Trả lại kệ sách đã mượn",
+  "Now highlight this line, and press %1.": "Giờ hãy tô sáng dòng này rồi nhấn %1.",
+  "Copy as a picture": "Sao chép dưới dạng ảnh"
 }

@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Deixa aquí una exportació de Kindle o Readwise, o una carpeta de notes.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Es queda en aquest escriptori. Connecta Noeis a la barra per sincronitzar els teus passatges.",
   "Brought in: %1": "Importats: %1",
-  "Nothing to keep was found there.": "No s’hi ha trobat res per conservar."
+  "Nothing to keep was found there.": "No s’hi ha trobat res per conservar.",
+  "Nothing yet? Borrow a shelf of old books": "Encara res? Agafa en préstec un prestatge de llibres antics",
+  "Give back the borrowed shelf": "Torna el prestatge prestat",
+  "Now highlight this line, and press %1.": "Ara ressalta aquesta línia i prem %1.",
+  "Copy as a picture": "Copia com a imatge"
 }

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle yoki Readwise eksportini yoki qaydlar jildini shu yerga tashlang.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "U shu kompyuterda qoladi. Parchalaringizni sinxronlash uchun paneldan Noeisni ulang.",
   "Brought in: %1": "Keltirildi: %1",
-  "Nothing to keep was found there.": "U yerda saqlaydigan narsa topilmadi."
+  "Nothing to keep was found there.": "U yerda saqlaydigan narsa topilmadi.",
+  "Nothing yet? Borrow a shelf of old books": "Hali hech narsa yoʻqmi? Bir javon eski kitob oling",
+  "Give back the borrowed shelf": "Olingan javonni qaytarish",
+  "Now highlight this line, and press %1.": "Endi shu qatorni belgilang va %1 tugmalarini bosing.",
+  "Copy as a picture": "Rasm sifatida nusxalash"
 }

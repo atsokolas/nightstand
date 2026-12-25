@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Nomet šeit Kindle vai Readwise eksportu vai piezīmju mapi.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Tas paliek šajā datorā. Savieno Noeis joslā, lai sinhronizētu rindkopas.",
   "Brought in: %1": "Ienests: %1",
-  "Nothing to keep was found there.": "Tur nebija nekā glabājama."
+  "Nothing to keep was found there.": "Tur nebija nekā glabājama.",
+  "Nothing yet? Borrow a shelf of old books": "Vēl nekā? Aizņemieties senu grāmatu plauktu",
+  "Give back the borrowed shelf": "Atdot aizņemto plauktu",
+  "Now highlight this line, and press %1.": "Tagad iezīmējiet šo rindu un nospiediet %1.",
+  "Copy as a picture": "Kopēt kā attēlu"
 }

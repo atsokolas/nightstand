@@ -30,6 +30,7 @@ class Reader : public QObject {
     Q_PROPERTY(int pickedTo READ pickedTo NOTIFY pickedChanged)
     Q_PROPERTY(QString view READ view NOTIFY viewChanged)
     Q_PROPERTY(QString line READ line NOTIFY lineChanged)
+    Q_PROPERTY(bool borrowed READ borrowed NOTIFY borrowedChanged)
     Q_PROPERTY(bool noting READ noting WRITE setNoting NOTIFY notingChanged)
     Q_PROPERTY(QString wall READ wall NOTIFY wallChanged)
 
@@ -74,6 +75,9 @@ public:
     // A file from this machine, read here and brought into your Library; or
     // what you kept elsewhere, as Import reads it.
     Q_INVOKABLE void openFile(const QString &path);
+    // A shelf to try it with, until you have your own.
+    bool borrowed() const { return !m_library->held(Library::Lent).isEmpty(); }
+    Q_INVOKABLE void borrow(bool lent);
     // Nothing open, as when it began.
     Q_INVOKABLE void shut();
     // A piece by its id, at a passage you kept if one is named.
@@ -119,6 +123,7 @@ signals:
     void addedChanged();
     void notingChanged();
     void lineChanged();
+    void borrowedChanged();
     void viewChanged();
     void wallChanged();
 

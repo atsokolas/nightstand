@@ -1,24 +1,64 @@
 # Noeis for Omarchy
 
-Open Reading now and Up next in [Noeis](https://www.noeis.io), or a book
-from this machine, a paragraph at a time, keep the passages worth keeping,
-and see what each piece added to what you already keep, with every room of
-noeis.io along the top. What you keep comes back in any app, from one key, with
-or without an account. An app for
-[Omarchy](https://omarchy.org), in your theme and from the keyboard.
+Keep what you read, and find it again from any app.
 
-![Noeis with made-up essays: the reading list on the left, the end of a piece on the right, and what it added below](docs/screenshot.png)
+![A line is typed in an editor and highlighted. One key brings back a passage from Seneca, and Enter puts it in the text with its source.](docs/demo.webp)
 
-- **Start with no account.** It opens on one page, in your theme: a button sets
-  `Super+Alt+M`, and others bring in what you already keep, from the Obsidian
-  folders, Kindle and exports it finds on this desktop. Drop a Kindle's
-  `My Clippings.txt`, a Readwise CSV or a folder of Markdown on the window, or run
-  `nightstand import <path>`; bringing one in again adds only what is new. All of
-  it is kept and found on this desktop, and noeis.io is not loaded until you open
-  a room.
+Highlight some words anywhere and press **Super+Alt+M**. What you once kept about
+them comes back: from your Kindle, Readwise, your notes, or something you read last
+week. Enter puts it where you were, with its source. It answers from your own
+desktop, offline, with no account and in your theme.
+
+## Install
+
+On [Omarchy](https://omarchy.org), Intel, AMD or ARM:
+
+```sh
+git clone https://github.com/atsokolas/nightstand && nightstand/bin/install
+```
+
+It builds the package here, tests it, and hands it to pacman, which asks before it
+installs. To remove it: `sudo pacman -Rns nightstand`, and `~/.local/share/nightstand`
+if you want what you kept gone too.
+
+## Your first minute
+
+1. Open **Noeis** from the launcher and press **Set this key**.
+2. Bring in what you already keep. It finds your Obsidian folders, a Kindle that is
+   plugged in and exports in Downloads; or drop a `My Clippings.txt`, a Readwise CSV
+   or a folder of Markdown on the window.
+3. Nothing yet? **Borrow a shelf of old books**: Thoreau, Seneca, Austen, Douglass and
+   friends. Highlight the line it shows you, press the key, and see who answers. Give
+   the shelf back whenever you like.
+
+And for your terminal, in `~/.bashrc`, one passage by chance each time you open it:
+
+```sh
+nightstand fortune
+```
+
+## In the small window
+
+| Key | |
+|---|---|
+| Type | Ask something else |
+| `Enter` | Paste the passage where you were, with its source, over the words you highlighted |
+| `Ctrl+Enter` | Open what it is from |
+| `Ctrl+P` | Copy it as a picture in your theme, to post anywhere |
+| `Tab` | Keep the highlighted words themselves, with a line on why |
+
+## More than a key
+
+It is also a reader. Books and documents open a paragraph at a time, and with a
+[Noeis](https://www.noeis.io) account so does your reading list, with every room of
+noeis.io along the top.
+
+- **Start with no account.** All you keep or bring in is held on this desktop, and
+  noeis.io is not loaded until you open a room. Bringing something in again adds only
+  what is new.
 - **Connect later.** Once you connect Noeis on the bar, the window reopens and
   sends the passages you kept to your Library. Folders of notes stay on this
-  desktop, at most 20,000 paragraphs of each.
+  desktop, at most 20,000 paragraphs of each, and a borrowed shelf goes back.
 
 It is Noeis in the launcher and `nightstand` on the command line, where `noeis`
 is the Noeis CLI. With an account it uses the connection you approve in the Noeis mark on the
@@ -36,14 +76,6 @@ sign out there and the window closes. Reopen it for the new connection.
   the reading list goes on using the desktop's connection, and works without it.
   The Omarchy panel uses these same numbers to open a room in the existing window.
   Links to other sites open in your browser.
-- **What you keep, from any app.** Highlight some words anywhere and run
-  `nightstand recall`, from a key: a small window shows the passages you keep
-  that share the most with them. Type to ask something else. Enter pastes the
-  one you chose where you were, with its source, into a note in Think or an
-  email alike; Ctrl+Enter opens it. Tab, a word on why, and Enter keep the
-  highlighted words themselves, in a source named after the window they came
-  from. It answers from this desktop, offline too, and is gone from memory when
-  it closes.
 - **Five minutes in the evening.** `nightstand evening` puts one passage you
   kept long ago before you, the one nearest what you keep now: still true, or
   not any more? Then up to three connections your reading made, each kept or
@@ -138,6 +170,7 @@ nightstand room <0-9>  # 0 returns to the piece you are reading, 1–9 select a 
 nightstand read <article-id> [passage-id]
 nightstand recall [words]  # what you keep about them, or about what is highlighted
 nightstand recall --json <words>  # the same, answered as {"passages": [...]}
+nightstand fortune         # one passage you keep, by chance
 nightstand import [path]   # a Kindle, Readwise or Markdown export; no path lists what is here
 nightstand quiet           # the next piece, undisturbed; again to come back
 nightstand desk            # the page you held last, and what was beside it
@@ -164,7 +197,7 @@ half past eight, and only when there is something in it.
 ## Build
 
 Omarchy brings everything it needs: Qt 6 (with Qt PDF, from `qt6-webengine`),
-Noto Serif (`noto-fonts`), `bsdtar` for EPUBs, `xdg-open` for noeis.io, and
+Noto Serif (`noto-fonts`), `bsdtar` for EPUBs, `wl-copy` to paste, `xdg-open` for noeis.io, and
 xdg-desktop-portal for the file chooser.
 
 ```sh
@@ -172,6 +205,9 @@ bin/build      # build/nightstand
 bin/test       # the tests, offscreen
 bin/install    # makepkg -fsi: the binary, launcher entry and icon
 ```
+
+The borrowed shelf is `src/shelf.csv`: passages long out of copyright, each from its
+Project Gutenberg edition, with only a first capital or a last full stop added.
 
 ## What it keeps on this desktop
 

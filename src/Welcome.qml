@@ -56,6 +56,29 @@ Column {
             text: qsTr("Drop a Kindle or Readwise export here, or a folder of notes.")
             opacity: welcome.muted
         }
+        Choice {
+            text: reader.borrowed ? qsTr("Give back the borrowed shelf") : qsTr("Nothing yet? Borrow a shelf of old books")
+            onClicked: reader.borrow(!reader.borrowed)
+        }
+    }
+    // Words to try the key on, which the shelf has an answer to.
+    Column {
+        visible: reader.borrowed && key.set
+        spacing: 8
+        Line { text: qsTr("Now highlight this line, and press %1.").arg("Super+Alt+M") }
+        TextEdit {
+            width: welcome.width
+            text: "I never notice how much time I lose."
+            readOnly: true
+            selectByMouse: true
+            persistentSelection: true
+            wrapMode: Text.Wrap
+            color: theme.accent
+            selectionColor: theme.accent
+            selectedTextColor: theme.background
+            font.family: welcome.face
+            font.pixelSize: 22
+        }
     }
     Choice {
         text: qsTr("Open a book or document") + "  ·  Ctrl+O"

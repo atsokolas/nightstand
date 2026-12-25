@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Превуците овде извоз из Kindle-а или Readwise-а, или фасциклу са белешкама.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Остаје на овом рачунару. Повежите Noeis на траци да бисте синхронизовали одломке.",
   "Brought in: %1": "Донето: %1",
-  "Nothing to keep was found there.": "Тамо није било ничега за чување."
+  "Nothing to keep was found there.": "Тамо није било ничега за чување.",
+  "Nothing yet? Borrow a shelf of old books": "Још ништа? Позајмите полицу старих књига",
+  "Give back the borrowed shelf": "Врати позајмљену полицу",
+  "Now highlight this line, and press %1.": "Сада означите овај ред и притисните %1.",
+  "Copy as a picture": "Копирај као слику"
 }

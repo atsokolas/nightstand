@@ -494,7 +494,7 @@ private slots:
         QCOMPARE(ids(recall), QStringList({"q", "p"}));                       // asked before they came, answered when they did
         recall.ask("The people investing patiently in compounding");
         QCOMPARE(ids(recall).first(), QString("p"));                          // investing finds investors
-        QCOMPARE(recall.quote(0), QString("“Investors who wait let compounding work.” — On Patience"));
+        QCOMPARE(Recall::quote(recall.found().value(0).toMap()), QString("“Investors who wait let compounding work.” — On Patience"));
         recall.ask("comp");                                                   // a word half typed
         QCOMPARE(ids(recall).size(), 2);
         recall.ask("nowhere");
@@ -937,6 +937,34 @@ private slots:
         QCOMPARE(reader.cursor(), 2);
     }
 
+    // A shelf is lent to try it with, and goes back when asked or once there is an account.
+    void aShelfIsLentAndGivenBack() {
+        QTemporaryDir dir;
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        QString out, err;
+        QTextStream o(&out), e(&err);
+        {
+            Library library(&noeis, dir.path());
+            QCOMPARE(Cli::run({"nightstand", "fortune"}, noeis, library, o, e), 0);
+            QVERIFY2(out.startsWith("“") && out.contains("” — "), qPrintable(out));
+            QVERIFY(library.held().isEmpty());
+            Reader reader(&noeis, &library);
+            QVERIFY(!reader.borrowed());
+            reader.borrow(true);
+            QVERIFY(reader.borrowed());
+            Recall recall(&noeis, &library);
+            recall.ask("I never notice how much time I lose.");
+            QVERIFY(recall.found().size() >= 3);
+            reader.borrow(false);
+            QVERIFY(!reader.borrowed());
+            reader.borrow(true);
+        }
+        noeis.signedIn = true;
+        QVERIFY(Library(&noeis, dir.path()).held().isEmpty());
+        QVERIFY(noeis.uploaded.isEmpty());
+    }
+
     // Every language says everything the app says.
     void everyCatalogIsWhole() {
         QStringList said;
@@ -1092,7 +1120,7 @@ private slots:
             const auto found = recall.found()[0].toMap();
             QCOMPARE(found["note"].toString(), QString("Why it matters."));     // kept twice, it is one passage
             QCOMPARE(found["file"].toString(), dir.filePath("book.md"));
-            QCOMPARE(recall.quote(0), QString("“The second asks for patience.” — A book of mine"));
+            QCOMPARE(Recall::quote(recall.found().value(0).toMap()), QString("“The second asks for patience.” — A book of mine"));
             QVERIFY(noeis.sent.isEmpty());
         }
         {

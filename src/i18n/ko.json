@@ -75,5 +75,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle이나 Readwise 내보내기 파일, 또는 노트 폴더를 여기에 놓으세요.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "이 데스크톱에 남습니다. 구절을 동기화하려면 막대에서 Noeis를 연결하세요.",
   "Brought in: %1": "가져옴: %1",
-  "Nothing to keep was found there.": "남길 것을 찾지 못했습니다."
+  "Nothing to keep was found there.": "남길 것을 찾지 못했습니다.",
+  "Nothing yet? Borrow a shelf of old books": "아직 아무것도 없나요? 오래된 책 한 선반 빌리기",
+  "Give back the borrowed shelf": "빌린 선반 돌려주기",
+  "Now highlight this line, and press %1.": "이제 이 줄을 강조 표시하고 %1을(를) 누르세요.",
+  "Copy as a picture": "그림으로 복사"
 }

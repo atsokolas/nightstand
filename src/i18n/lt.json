@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Numeskite čia „Kindle“ ar „Readwise“ eksportą arba užrašų aplanką.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Tai lieka šiame kompiuteryje. Prijunkite „Noeis“ juostoje, kad ištraukos būtų sinchronizuotos.",
   "Brought in: %1": "Atsinešta: %1",
-  "Nothing to keep was found there.": "Ten nerasta nieko saugotino."
+  "Nothing to keep was found there.": "Ten nerasta nieko saugotino.",
+  "Nothing yet? Borrow a shelf of old books": "Dar nieko? Pasiskolinkite senų knygų lentyną",
+  "Give back the borrowed shelf": "Grąžinti pasiskolintą lentyną",
+  "Now highlight this line, and press %1.": "Dabar pažymėkite šią eilutę ir paspauskite %1.",
+  "Copy as a picture": "Kopijuoti kaip paveikslėlį"
 }

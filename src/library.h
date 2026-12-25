@@ -61,6 +61,8 @@ public:
     int hold(const QJsonArray &passages, const QString &source = {});
     QJsonArray held(const QString &source = {}) const;
     inline static const QString Notes = QStringLiteral("notes:");
+    // The shelf lent to someone with nothing kept yet; it goes back once there is a connection.
+    inline static const QString Lent = Notes + "lent";
     // Sends what is held into the Library, but for your notes, which stay;
     // answered at once when there is nothing to send, or nowhere.
     void share(Transport::Done done = {});

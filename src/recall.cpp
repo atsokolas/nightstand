@@ -134,8 +134,7 @@ QVariantMap Recall::shown(const QJsonObject &passage) {
             {"when", on.isValid() ? QLocale().toString(on, "MMMM yyyy") : QString()}};
 }
 
-QString Recall::quote(int at) const {
-    const QVariantMap passage = m_found.value(at).toMap();
+QString Recall::quote(const QVariantMap &passage) {
     const QString title = passage.value("title").toString();
     return QStringLiteral("“%1”").arg(passage.value("text").toString()) + (title.isEmpty() ? QString() : " — " + title);
 }

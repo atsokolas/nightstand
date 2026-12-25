@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Pudota tähän Kindlen tai Readwisen vienti tai muistiinpanokansio.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Se pysyy tällä koneella. Yhdistä Noeis palkista, niin kohtasi synkronoidaan.",
   "Brought in: %1": "Tuotu: %1",
-  "Nothing to keep was found there.": "Sieltä ei löytynyt säilytettävää."
+  "Nothing to keep was found there.": "Sieltä ei löytynyt säilytettävää.",
+  "Nothing yet? Borrow a shelf of old books": "Ei vielä mitään? Lainaa hyllyllinen vanhoja kirjoja",
+  "Give back the borrowed shelf": "Palauta lainattu hylly",
+  "Now highlight this line, and press %1.": "Korosta nyt tämä rivi ja paina %1.",
+  "Copy as a picture": "Kopioi kuvana"
 }

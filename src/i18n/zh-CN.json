@@ -75,5 +75,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "把 Kindle 或 Readwise 的导出文件，或笔记文件夹拖到这里。",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "内容留在这台电脑上。在栏上连接 Noeis 即可同步你的段落。",
   "Brought in: %1": "已带入：%1",
-  "Nothing to keep was found there.": "那里没有可保留的内容。"
+  "Nothing to keep was found there.": "那里没有可保留的内容。",
+  "Nothing yet? Borrow a shelf of old books": "还没有内容？借一架旧书",
+  "Give back the borrowed shelf": "归还借来的书架",
+  "Now highlight this line, and press %1.": "现在高亮这一行，然后按 %1。",
+  "Copy as a picture": "复制为图片"
 }

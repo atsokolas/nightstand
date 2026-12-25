@@ -75,5 +75,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "KindleやReadwiseの書き出し、またはノートのフォルダをここにドロップ。",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "このデスクトップに残ります。バーでNoeisに接続すると、一節が同期されます。",
   "Brought in: %1": "取り込み: %1",
-  "Nothing to keep was found there.": "残せるものは見つかりませんでした。"
+  "Nothing to keep was found there.": "残せるものは見つかりませんでした。",
+  "Nothing yet? Borrow a shelf of old books": "まだ何もありませんか？古い本の棚を借りる",
+  "Give back the borrowed shelf": "借りた棚を返す",
+  "Now highlight this line, and press %1.": "この行をハイライトして、%1 を押してください。",
+  "Copy as a picture": "画像としてコピー"
 }

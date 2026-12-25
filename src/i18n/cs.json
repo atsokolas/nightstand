@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Přetáhněte sem export z Kindlu nebo Readwise, nebo složku poznámek.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Zůstává na tomto počítači. Připojte Noeis na liště a pasáže se synchronizují.",
   "Brought in: %1": "Přeneseno: %1",
-  "Nothing to keep was found there.": "Nic k uchování tam nebylo."
+  "Nothing to keep was found there.": "Nic k uchování tam nebylo.",
+  "Nothing yet? Borrow a shelf of old books": "Zatím nic? Půjčte si polici starých knih",
+  "Give back the borrowed shelf": "Vrátit půjčenou polici",
+  "Now highlight this line, and press %1.": "Teď označte tento řádek a stiskněte %1.",
+  "Copy as a picture": "Kopírovat jako obrázek"
 }

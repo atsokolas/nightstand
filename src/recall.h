@@ -38,7 +38,7 @@ public:
     // A passage as a window shows it.
     static QVariantMap shown(const QJsonObject &passage);
     // As it is pasted, with its source.
-    Q_INVOKABLE QString quote(int at) const;
+    Q_INVOKABLE static QString quote(const QVariantMap &passage);
 
 signals:
     void foundChanged();

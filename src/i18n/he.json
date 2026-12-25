@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "גררו לכאן ייצוא מ-Kindle או מ-Readwise, או תיקיית הערות.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "זה נשאר במחשב הזה. חברו את Noeis בסרגל כדי לסנכרן את הקטעים שלכם.",
   "Brought in: %1": "הובאו: %1",
-  "Nothing to keep was found there.": "לא נמצא שם דבר לשמירה."
+  "Nothing to keep was found there.": "לא נמצא שם דבר לשמירה.",
+  "Nothing yet? Borrow a shelf of old books": "עדיין אין כלום? שאלו מדף של ספרים ישנים",
+  "Give back the borrowed shelf": "החזרת המדף המושאל",
+  "Now highlight this line, and press %1.": "עכשיו סמנו את השורה הזו והקישו %1.",
+  "Copy as a picture": "העתקה כתמונה"
 }

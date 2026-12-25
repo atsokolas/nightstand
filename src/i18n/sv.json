@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Släpp en export från Kindle eller Readwise här, eller en mapp med anteckningar.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Det stannar på den här datorn. Anslut Noeis i fältet för att synka dina stycken.",
   "Brought in: %1": "Hämtade: %1",
-  "Nothing to keep was found there.": "Där fanns inget att behålla."
+  "Nothing to keep was found there.": "Där fanns inget att behålla.",
+  "Nothing yet? Borrow a shelf of old books": "Inget än? Låna en hylla med gamla böcker",
+  "Give back the borrowed shelf": "Lämna tillbaka den lånade hyllan",
+  "Now highlight this line, and press %1.": "Markera nu den här raden och tryck på %1.",
+  "Copy as a picture": "Kopiera som bild"
 }

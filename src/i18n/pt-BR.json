@@ -77,5 +77,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Solte aqui uma exportação do Kindle ou do Readwise, ou uma pasta de notas.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Fica neste computador. Conecte o Noeis na barra para sincronizar seus trechos.",
   "Brought in: %1": "Importados: %1",
-  "Nothing to keep was found there.": "Não havia nada para guardar ali."
+  "Nothing to keep was found there.": "Não havia nada para guardar ali.",
+  "Nothing yet? Borrow a shelf of old books": "Nada ainda? Pegue emprestada uma estante de livros antigos",
+  "Give back the borrowed shelf": "Devolver a estante emprestada",
+  "Now highlight this line, and press %1.": "Agora destaque esta linha e pressione %1.",
+  "Copy as a picture": "Copiar como imagem"
 }

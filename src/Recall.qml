@@ -7,7 +7,9 @@ Small {
     id: win
     // The words highlighted in the app you came from.
     property string heard: ""
+    readonly property var chosen: recall.found[list.currentIndex]
     signal pasted(string quote)
+    signal pictured(var card)
     signal kept(string text, string note)
 
     onHeardChanged: if (!words.text) {
@@ -30,14 +32,18 @@ Small {
         Keys.onDownPressed: list.incrementCurrentIndex()
         Keys.onUpPressed: list.decrementCurrentIndex()
         Keys.onEscapePressed: win.close()
+        Keys.onPressed: event => {
+            if (!win.chosen || event.key !== Qt.Key_P || !(event.modifiers & Qt.ControlModifier)) return
+            event.accepted = true
+            card.grabToImage(shot => win.pictured(shot.image), Qt.size(card.width * 2, card.height * 2))
+        }
         Keys.onReturnPressed: event => win.choose(event.modifiers & Qt.ControlModifier)
         Keys.onEnterPressed: event => win.choose(event.modifiers & Qt.ControlModifier)
     }
     function choose(open) {
-        const passage = recall.found[list.currentIndex]
-        if (!passage) return
-        if (open) opened(passage.article, passage.id, passage.file || "")
-        else pasted(recall.quote(list.currentIndex))
+        if (!chosen) return
+        if (open) opened(chosen.article, chosen.id, chosen.file || "")
+        else pasted(recall.quote(chosen))
     }
 
     ListView {
@@ -119,8 +125,49 @@ Small {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.margins: 16
-        text: "Enter  " + qsTr("Paste it with its source") + "      Ctrl+Enter  " + qsTr("Open")
+        text: "Enter  " + qsTr("Paste it with its source") + "      Ctrl+Enter  " + qsTr("Open") + "      Ctrl+P  " + qsTr("Copy as a picture")
         opacity: 0.5
         font.pixelSize: 12
+    }
+
+    // The passage as a picture in your theme, drawn where the window does not reach.
+    Rectangle {
+        id: card
+        readonly property string passage: win.chosen ? win.chosen.text : ""
+        x: win.width
+        width: 640
+        height: page.height + 112
+        color: theme.background
+        Rectangle { width: 6; height: parent.height; color: theme.accent }
+        Column {
+            id: page
+            x: 56
+            y: 56
+            width: parent.width - 112
+            spacing: 28
+            Label {
+                width: parent.width
+                text: card.passage
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                font.family: "Noto Serif"
+                font.pixelSize: card.passage.length < 140 ? 34 : card.passage.length < 400 ? 25 : 18
+                lineHeight: 1.35
+            }
+            Item {
+                width: parent.width
+                height: source.height
+                Label {
+                    id: source
+                    width: parent.width - 72
+                    text: win.chosen ? win.chosen.title : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: theme.accent
+                    font.pixelSize: 16
+                }
+                Label { anchors.right: parent.right; text: "Noeis"; opacity: 0.4; font.pixelSize: 16 }
+            }
+        }
     }
 }

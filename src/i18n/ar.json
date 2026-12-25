@@ -80,5 +80,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "أفلت هنا ملفًا مصدّرًا من Kindle أو Readwise، أو مجلد ملاحظات.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "يبقى على هذا الجهاز. اربط Noeis من الشريط لمزامنة مقاطعك.",
   "Brought in: %1": "أُحضر: %1",
-  "Nothing to keep was found there.": "لم يُعثر هناك على شيء لحفظه."
+  "Nothing to keep was found there.": "لم يُعثر هناك على شيء لحفظه.",
+  "Nothing yet? Borrow a shelf of old books": "لا شيء بعد؟ استعر رفًّا من الكتب القديمة",
+  "Give back the borrowed shelf": "أعد الرف المستعار",
+  "Now highlight this line, and press %1.": "ظلّل الآن هذا السطر، ثم اضغط %1.",
+  "Copy as a picture": "انسخ كصورة"
 }

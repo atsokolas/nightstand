@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle বা Readwise-এর এক্সপোর্ট, অথবা নোটের ফোল্ডার এখানে ফেলুন।",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "এটি এই ডেস্কটপেই থাকে। আপনার অংশগুলো সিঙ্ক করতে বার থেকে Noeis সংযুক্ত করুন।",
   "Brought in: %1": "আনা হয়েছে: %1",
-  "Nothing to keep was found there.": "সেখানে রাখার মতো কিছু পাওয়া যায়নি।"
+  "Nothing to keep was found there.": "সেখানে রাখার মতো কিছু পাওয়া যায়নি।",
+  "Nothing yet? Borrow a shelf of old books": "এখনও কিছু নেই? পুরোনো বইয়ের একটি তাক ধার নিন",
+  "Give back the borrowed shelf": "ধার নেওয়া তাকটি ফিরিয়ে দিন",
+  "Now highlight this line, and press %1.": "এবার এই লাইনটি হাইলাইট করে %1 চাপুন।",
+  "Copy as a picture": "ছবি হিসেবে কপি করুন"
 }

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle या Readwise का एक्सपोर्ट, या नोट्स का फ़ोल्डर यहाँ छोड़ें।",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "यह इसी डेस्कटॉप पर रहता है। अपने अंश सिंक करने के लिए बार पर Noeis कनेक्ट करें।",
   "Brought in: %1": "लाए गए: %1",
-  "Nothing to keep was found there.": "वहाँ रखने लायक कुछ नहीं मिला।"
+  "Nothing to keep was found there.": "वहाँ रखने लायक कुछ नहीं मिला।",
+  "Nothing yet? Borrow a shelf of old books": "अभी कुछ नहीं? पुरानी किताबों की एक शेल्फ़ उधार लें",
+  "Give back the borrowed shelf": "उधार ली हुई शेल्फ़ लौटाएँ",
+  "Now highlight this line, and press %1.": "अब इस पंक्ति को हाइलाइट करें और %1 दबाएँ।",
+  "Copy as a picture": "चित्र के रूप में कॉपी करें"
 }

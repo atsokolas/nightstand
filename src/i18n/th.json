@@ -75,5 +75,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "วางไฟล์ส่งออกจาก Kindle หรือ Readwise หรือโฟลเดอร์บันทึกที่นี่",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "ทุกอย่างอยู่ในเครื่องนี้ เชื่อมต่อ Noeis บนแถบเพื่อซิงค์ข้อความของคุณ",
   "Brought in: %1": "นำเข้าแล้ว: %1",
-  "Nothing to keep was found there.": "ไม่พบสิ่งที่จะเก็บที่นั่น"
+  "Nothing to keep was found there.": "ไม่พบสิ่งที่จะเก็บที่นั่น",
+  "Nothing yet? Borrow a shelf of old books": "ยังไม่มีอะไรหรือ ยืมหนังสือเก่าสักชั้น",
+  "Give back the borrowed shelf": "คืนชั้นหนังสือที่ยืมมา",
+  "Now highlight this line, and press %1.": "ตอนนี้ไฮไลต์บรรทัดนี้ แล้วกด %1",
+  "Copy as a picture": "คัดลอกเป็นรูปภาพ"
 }

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "خروجی Kindle یا Readwise یا پوشه‌ای از یادداشت‌ها را اینجا رها کنید.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "روی همین رایانه می‌ماند. برای همگام‌سازی بخش‌هایتان، Noeis را از نوار وصل کنید.",
   "Brought in: %1": "آورده شد: %1",
-  "Nothing to keep was found there.": "چیزی برای نگه داشتن آنجا پیدا نشد."
+  "Nothing to keep was found there.": "چیزی برای نگه داشتن آنجا پیدا نشد.",
+  "Nothing yet? Borrow a shelf of old books": "هنوز چیزی ندارید؟ یک قفسه کتاب قدیمی امانت بگیرید",
+  "Give back the borrowed shelf": "قفسهٔ امانتی را پس بدهید",
+  "Now highlight this line, and press %1.": "حالا این خط را برجسته کنید و %1 را بزنید.",
+  "Copy as a picture": "کپی به‌صورت تصویر"
 }

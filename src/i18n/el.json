@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Αφήστε εδώ μια εξαγωγή από Kindle ή Readwise ή έναν φάκελο σημειώσεων.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Μένει σε αυτόν τον υπολογιστή. Συνδέστε το Noeis από τη γραμμή για να συγχρονίσετε τα αποσπάσματά σας.",
   "Brought in: %1": "Ήρθαν: %1",
-  "Nothing to keep was found there.": "Δεν βρέθηκε εκεί κάτι για να κρατήσετε."
+  "Nothing to keep was found there.": "Δεν βρέθηκε εκεί κάτι για να κρατήσετε.",
+  "Nothing yet? Borrow a shelf of old books": "Τίποτα ακόμη; Δανειστείτε ένα ράφι με παλιά βιβλία",
+  "Give back the borrowed shelf": "Επιστροφή του δανεικού ραφιού",
+  "Now highlight this line, and press %1.": "Τώρα επισημάνετε αυτή τη γραμμή και πατήστε %1.",
+  "Copy as a picture": "Αντιγραφή ως εικόνα"
 }

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Slepptu hér útflutningi úr Kindle eða Readwise, eða möppu með glósum.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "Það er áfram á þessari tölvu. Tengdu Noeis á stikunni til að samstilla kaflana þína.",
   "Brought in: %1": "Sótt: %1",
-  "Nothing to keep was found there.": "Þar fannst ekkert til að geyma."
+  "Nothing to keep was found there.": "Þar fannst ekkert til að geyma.",
+  "Nothing yet? Borrow a shelf of old books": "Ekkert enn? Fáðu lánaða hillu af gömlum bókum",
+  "Give back the borrowed shelf": "Skila lánuðu hillunni",
+  "Now highlight this line, and press %1.": "Merktu nú þessa línu og ýttu á %1.",
+  "Copy as a picture": "Afrita sem mynd"
 }

@@ -76,5 +76,9 @@
   "Drop a Kindle or Readwise export here, or a folder of notes.": "Kindle அல்லது Readwise ஏற்றுமதியையோ குறிப்புகள் கோப்புறையையோ இங்கே விடுங்கள்.",
   "It stays on this desktop. Connect Noeis on the bar to sync your passages.": "இது இந்தக் கணினியிலேயே இருக்கும். உங்கள் பகுதிகளை ஒத்திசைக்க பட்டையில் Noeis-ஐ இணையுங்கள்.",
   "Brought in: %1": "கொண்டு வந்தவை: %1",
-  "Nothing to keep was found there.": "வைத்திருக்க எதுவும் அங்கே கிடைக்கவில்லை."
+  "Nothing to keep was found there.": "வைத்திருக்க எதுவும் அங்கே கிடைக்கவில்லை.",
+  "Nothing yet? Borrow a shelf of old books": "இன்னும் எதுவும் இல்லையா? பழைய நூல்களின் ஓர் அலமாரியைக் கடன் வாங்குங்கள்",
+  "Give back the borrowed shelf": "கடன் வாங்கிய அலமாரியைத் திருப்பிக் கொடுங்கள்",
+  "Now highlight this line, and press %1.": "இப்போது இந்த வரியை முன்னிலைப்படுத்தி %1 ஐ அழுத்துங்கள்.",
+  "Copy as a picture": "படமாக நகலெடு"
 }

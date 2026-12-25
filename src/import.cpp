@@ -139,7 +139,7 @@ bool readable(const QString &path) { return QFileInfo(path).isDir() || isKindle(
 Read read(const QString &path) {
     if (QFileInfo(path).isDir()) return {notes(path), Library::Notes + QFileInfo(path).canonicalFilePath()};
     if (isKindle(path)) return {kindle(contents(path)), {}};
-    return {isReadwise(path) ? readwise(contents(path)) : QJsonArray(), {}};
+    return {isReadwise(path) ? readwise(contents(path)) : QJsonArray(), path == Shelf ? Library::Lent : QString()};
 }
 
 QVariantList nearby() {
