@@ -4,6 +4,11 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QProcess>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickStyle>
+#include <QQuickWindow>
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QTemporaryDir>
@@ -65,6 +70,8 @@ class NightstandTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase() { QQuickStyle::setStyle("Material"); }
+
     // ---- The decisions, as the plugin's Model.js makes them.
     void blocksReadLikeThePlugin() {
         const auto blocks = Model::blocksOf(
@@ -197,6 +204,22 @@ private slots:
         QCOMPARE(theme.fragment(), QString("omarchy-colors&window=clear&background=ffffff&foreground=000000&accent=112233"));
         write(dir.path() + "/theme/colors.toml", "accent = \"#7aa2f7\"\n");
         QTRY_COMPARE(theme.background(), QString("#1a1b26"));
+        QVERIFY(!theme.light());
+        write(dir.path() + "/theme/colors.toml", "bg = #EEF0F5  # paper\ncolor7 = \"#222222\"\ncolor1 = '#aa0000'\n");
+        QTRY_COMPARE(theme.background(), QString("#eef0f5"));                  // by an older theme's names, bare or not
+        QCOMPARE(theme.accent(), QString("#222222"));
+        QVERIFY(theme.light() && theme.fragment().contains("&color1=aa0000"));
+    }
+
+    // `omarchy display text size` is followed, over what the theme says.
+    void textFollowsTheDesktopsSize() {
+        QTemporaryDir dir;
+        QDir().mkpath(dir.path() + "/theme");
+        write(dir.path() + "/theme/shell.toml", "[bar]\nbase-size = 40\n\n[font]\nfamily = \"x\"\nbase-size = 15\n");
+        Theme theme(dir.path());
+        QCOMPARE(theme.textScale(), 1.25);
+        write(dir.path() + "/shell.toml", "[font]\nbase-size = 18\n");
+        QTRY_COMPARE(theme.textScale(), 1.5);
     }
 
     // Corners are asked of Hyprland at first, and again only when it says it reloaded.
@@ -225,6 +248,9 @@ private slots:
         said->write("oaded>>\n");
         QTRY_COMPARE(theme.radius(), 0);
         QCOMPARE(asked, before + 1);
+        rounding = 4;
+        said->disconnectFromServer();                                          // it comes back, and asks what it missed
+        QTRY_COMPARE_WITH_TIMEOUT(theme.radius(), 4, 5000);
     }
 
     void theWallpaperFollowsTheBackground() {
@@ -987,6 +1013,50 @@ private slots:
             for (const auto &text : said)
                 QVERIFY2(strings.contains(text), qPrintable(name + ": " + text));
         }
+    }
+
+    // The window itself, from either side: its words are on it, and QML has no complaint.
+    void theWindowOpensInEveryDirection_data() {
+        QTest::addColumn<QString>("language");
+        for (const char *code : {"en", "de", "ar"}) QTest::newRow(code) << code;
+    }
+    void theWindowOpensInEveryDirection() {
+        QFETCH(QString, language);
+        QTemporaryDir dir;
+        write(dir.path() + "/language", language.toUtf8());
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        const auto back = qScopeGuard([] {
+            QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+            QLocale::setDefault(QLocale::c());
+        });
+        FakeNoeis noeis;
+        noeis.signedIn = false;
+        Library library(&noeis, dir.path(), "local");
+        Reader reader(&noeis, &library);
+        Theme theme(dir.path());
+        Sky sky;
+        Key key;
+        QQmlApplicationEngine engine;
+        QStringList complaints;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &all) { for (const auto &one : all) complaints << one.toString(); });
+        const QList<QPair<QString, QObject *>> given{{"translator", &translator}, {"theme", &theme}, {"sky", &sky}, {"reader", &reader}, {"library", &library}, {"key", &key}};
+        for (const auto &[name, object] : given) engine.rootContext()->setContextProperty(name, object);
+        engine.rootContext()->setContextProperty("nearby", QVariantList());
+        engine.rootContext()->setContextProperty("site", QString("https://www.noeis.io"));
+        engine.load(QUrl("qrc:/Main.qml"));
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
+        QVERIFY(window && QTest::qWaitForWindowExposed(window));
+        const QRectF page(0, 0, window->width(), window->height());
+        for (const QString &words : {QCoreApplication::translate("Welcome", "Keep what you read, and find it again from any app."), QStringLiteral("Library")}) {
+            QList<QQuickItem *> items{window->contentItem()};
+            for (int i = 0; i < items.size(); ++i) items += items[i]->childItems();
+            const auto said = std::find_if(items.begin(), items.end(), [&](QQuickItem *item) { return item->property("text").toString() == words; });
+            QVERIFY2(said != items.end() && (*said)->isVisible(), qPrintable(words));
+            const QRectF where = (*said)->mapRectToScene((*said)->boundingRect());
+            QVERIFY2(where.width() > 20 && page.contains(where), qPrintable(words));
+        }
+        QCOMPARE(complaints, QStringList());
     }
 
     // A book Noeis already holds is that piece: what you keep goes to it.

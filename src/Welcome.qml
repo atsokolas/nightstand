@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 
 // With no account and nothing open: the one key to know, and what you already
 // keep, which it then finds.
@@ -16,6 +17,8 @@ Column {
         textFormat: Text.PlainText
     }
     component Choice: Button {
+        anchors.left: parent.left  // which mirrors, as a Column alone does not
+        Material.roundedScale: theme.radius
         flat: true
         highlighted: true
         focusPolicy: Qt.TabFocus
@@ -28,7 +31,7 @@ Column {
     Line {
         text: qsTr("Keep what you read, and find it again from any app.")
         font.family: welcome.face
-        font.pixelSize: 32
+        font.pixelSize: 32 * theme.textScale
         lineHeight: 1.15
     }
     Column {
@@ -77,7 +80,7 @@ Column {
             selectionColor: theme.accent
             selectedTextColor: theme.background
             font.family: welcome.face
-            font.pixelSize: 22
+            font.pixelSize: 22 * theme.textScale
         }
     }
     Choice {
@@ -92,6 +95,6 @@ Column {
     Line {
         text: qsTr("It stays on this desktop. Connect Noeis on the bar to sync your passages.")
         opacity: welcome.muted
-        font.pixelSize: 12
+        font.pixelSize: 12 * theme.textScale
     }
 }

@@ -16,12 +16,15 @@ ApplicationWindow {
     visible: true
     title: place && room.item ? (room.item.title || "Noeis") : reader.title ? reader.title + " — Noeis" : "Noeis"
     color: theme.background
+    font.pixelSize: 14 * theme.textScale
 
-    Material.theme: Material.Dark
+    Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
     Material.foreground: theme.foreground
     Material.background: theme.background
-    Material.roundedScale: theme.radius
+    // On the window, so what stands beside a mirrored item is mirrored with it.
+    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.childrenInherit: true
 
     // The reading window, which a piece opens and the bar leaves out, then
     // noeis.io's rooms and pages, by their names and addresses there.
@@ -315,8 +318,6 @@ ApplicationWindow {
         anchors.right: parent.right
         visible: !win.quiet
         height: visible ? implicitHeight : 0
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-        LayoutMirroring.childrenInherit: true
         places: win.places
         current: win.here
         searchable: !win.reading
@@ -379,8 +380,6 @@ ApplicationWindow {
         anchors.left: desk.right
         anchors.right: parent.right
         visible: win.reading
-        LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-        LayoutMirroring.childrenInherit: true
 
         // Touching the page takes the keyboard back from the desk.
         PointHandler { onActiveChanged: if (active && desk.activeFocus) win.crossOver() }
@@ -434,7 +433,7 @@ ApplicationWindow {
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
                             opacity: win.muted
-                            font.pixelSize: 12
+                            font.pixelSize: 12 * theme.textScale
                         }
                     }
 
@@ -448,11 +447,12 @@ ApplicationWindow {
             }
 
             Label {
+                anchors.left: parent.left
                 text: library.waiting ? qsTr("%n waiting to sync", "", library.waiting) : qsTr("? for keys")
                 textFormat: Text.PlainText
                 opacity: win.muted * 0.8
                 topPadding: 10
-                font.pixelSize: 12
+                font.pixelSize: 12 * theme.textScale
             }
         }
 
@@ -725,7 +725,7 @@ ApplicationWindow {
                         text: block.modelData.page
                         textFormat: Text.PlainText
                         opacity: win.muted * 0.8
-                        font.pixelSize: 11
+                        font.pixelSize: 11 * theme.textScale
                     }
                 }
             }
@@ -745,7 +745,7 @@ ApplicationWindow {
                     visible: reader.added.length > 0 && reader.length > 0
                     text: qsTr("WHAT IT ADDED")
                     opacity: win.muted
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * theme.textScale
                     font.letterSpacing: 1.2
                     topPadding: win.gutter * 2
                 }
@@ -782,7 +782,7 @@ ApplicationWindow {
                                 width: parent.width
                                 text: connection.modelData.lead
                                 color: theme.accent
-                                font.pixelSize: 13
+                                font.pixelSize: 13 * theme.textScale
                             }
                             Label {
                                 width: parent.width
@@ -802,7 +802,7 @@ ApplicationWindow {
                                 textFormat: Text.PlainText
                                 wrapMode: Text.Wrap
                                 opacity: win.muted
-                                font.pixelSize: 13
+                                font.pixelSize: 13 * theme.textScale
                             }
                             Label {
                                 width: parent.width
@@ -819,7 +819,7 @@ ApplicationWindow {
                                 visible: connection.on && !connection.modelData.inked
                                 text: "i  x   " + qsTr("Ink or strike what it added")
                                 opacity: win.muted
-                                font.pixelSize: 12
+                                font.pixelSize: 12 * theme.textScale
                             }
                         }
                     }
@@ -881,7 +881,7 @@ ApplicationWindow {
             id: noteBar
             visible: win.noting
 
-            TextField {
+            Field {
                 id: note
                 anchors.fill: parent
                 anchors.margins: 8
@@ -901,7 +901,7 @@ ApplicationWindow {
             id: findBar
             visible: win.finding
 
-            TextField {
+            Field {
                 id: find
                 property string found: ""
                 anchors.fill: parent
@@ -941,7 +941,7 @@ ApplicationWindow {
                 Label {
                     text: qsTr("Does this bear on a view you hold?")
                     opacity: win.muted
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * theme.textScale
                 }
                 Label {
                     width: parent.width
@@ -951,12 +951,12 @@ ApplicationWindow {
                     maximumLineCount: 3
                     elide: Text.ElideRight
                     font.family: win.face
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * theme.textScale
                 }
                 Label {
                     text: "+  " + qsTr("Supports it") + "      −  " + qsTr("Argues against it") + "      v  " + qsTr("Another view")
                     color: theme.accent
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * theme.textScale
                 }
             }
         }

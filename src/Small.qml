@@ -17,11 +17,11 @@ ApplicationWindow {
     maximumHeight: height
     visible: true
     color: theme.background
-    Material.theme: Material.Dark
+    font.pixelSize: 14 * theme.textScale
+    Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
     Material.foreground: theme.foreground
     Material.background: theme.background
-    Material.roundedScale: theme.radius
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
 }

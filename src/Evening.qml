@@ -43,13 +43,13 @@ Small {
                 text: win.card.passage ? win.card.when || "" : [win.card.from, win.card.lead].filter(part => part).join("  ·  ")
                 color: theme.accent
                 maximumLineCount: 2
-                font.pixelSize: 13
+                font.pixelSize: 13 * theme.textScale
             }
             Line {
                 text: win.card.text || ""
                 maximumLineCount: 9
                 font.family: "Noto Serif"
-                font.pixelSize: 19
+                font.pixelSize: 19 * theme.textScale
                 lineHeight: 1.3
             }
             Line { text: win.card.note || ""; color: theme.accent; maximumLineCount: 3 }
@@ -57,13 +57,13 @@ Small {
                 text: (win.card.passage ? win.card.title : win.card.source) || ""
                 maximumLineCount: 2
                 opacity: 0.62
-                font.pixelSize: 13
+                font.pixelSize: 13 * theme.textScale
             }
             Line {
                 text: win.card.says ? qsTr("Here: “%1”").arg(win.card.says) : ""
                 maximumLineCount: 4
                 font.family: "Noto Serif"
-                font.pixelSize: 16
+                font.pixelSize: 16 * theme.textScale
             }
         }
         Label {
@@ -71,11 +71,11 @@ Small {
             visible: win.over
             text: qsTr("That is all for tonight.")
             font.family: "Noto Serif"
-            font.pixelSize: 19
+            font.pixelSize: 19 * theme.textScale
         }
     }
 
-    TextField {
+    Field {
         id: why
         anchors.bottom: keys.top
         anchors.left: parent.left
@@ -107,7 +107,7 @@ Small {
                                 : [["+", qsTr("Keep the connection")], ["−", qsTr("Strike it")]])
             .concat([["Space", qsTr("Not now")], ["o", qsTr("Open")]]).map(one => one.join("  ")).join("      ")
         opacity: 0.62
-        font.pixelSize: 12
+        font.pixelSize: 12 * theme.textScale
     }
     Label {
         anchors.top: parent.top
@@ -116,6 +116,6 @@ Small {
         visible: !win.over
         text: evening.left
         opacity: 0.5
-        font.pixelSize: 12
+        font.pixelSize: 12 * theme.textScale
     }
 }

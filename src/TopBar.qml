@@ -23,7 +23,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 16
         height: 16
-        LayoutMirroring.enabled: false
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
@@ -51,7 +50,7 @@ Item {
             text: place.text
             textFormat: Text.PlainText
             verticalAlignment: Text.AlignVCenter
-            font.pixelSize: 13
+            font.pixelSize: 13 * theme.textScale
             color: place.here ? theme.accent : theme.foreground
             opacity: place.here || place.hovered ? 1 : 0.72
         }

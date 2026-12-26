@@ -15,6 +15,7 @@
 Theme::Theme(const QString &directory, QObject *parent, const QString &hyprland)
     : QObject(parent),
       m_directory(directory.isEmpty() ? QDir::homePath() + "/.local/state/omarchy/current" : directory),
+      m_config(directory.isEmpty() ? QDir::homePath() + "/.config/omarchy" : directory),
       m_hyprland(hyprland) {
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(80);
@@ -31,7 +32,23 @@ Theme::Theme(const QString &directory, QObject *parent, const QString &hyprland)
             while (m_events.canReadLine())
                 if (m_events.readLine().startsWith("configreloaded")) refreshRounding();
         });
-        m_events.connectToServer(m_hyprland + "/.socket2.sock", QIODevice::ReadOnly);
+        // Asked on every connection, since a reload may have come between; and
+        // one that drops is tried again, less often each time.
+        m_reconnect.setSingleShot(true);
+        m_reconnect.setInterval(1000);
+        connect(&m_events, &QLocalSocket::connected, this, [this] {
+            m_reconnect.setInterval(1000);
+            refreshRounding();
+        });
+        connect(&m_events, &QLocalSocket::disconnected, &m_reconnect, qOverload<>(&QTimer::start));
+        connect(&m_events, &QLocalSocket::errorOccurred, &m_reconnect, qOverload<>(&QTimer::start));
+        const auto listen = [this] {
+            m_reconnect.setInterval(std::min(m_reconnect.interval() * 2, 60000));
+            m_events.abort();
+            m_events.connectToServer(m_hyprland + "/.socket2.sock", QIODevice::ReadOnly);
+        };
+        connect(&m_reconnect, &QTimer::timeout, this, listen);
+        listen();
     }
     reload();
 }
@@ -60,18 +77,31 @@ QHash<QString, QString> Theme::readColors(const QString &path) {
     QFile file(path);
     if (!QFileInfo::exists(path) || !file.open(QIODevice::ReadOnly))
         return colors;
-    static const QRegularExpression pair(R"re(^\s*([a-z_]+)\s*=\s*["'](#[0-9a-fA-F]{6})["'])re",
+    static const QRegularExpression pair(R"re(^\s*([a-z0-9_]+)\s*=\s*["']?(#[0-9a-fA-F]{6})\b)re",
                                          QRegularExpression::MultilineOption);
     QHash<QString, QString> found;
     for (auto it = pair.globalMatch(QString::fromUtf8(file.readAll())); it.hasNext();) {
         const auto match = it.next();
         found.insert(match.captured(1), match.captured(2).toLower());
     }
+    // Older and hand-made themes have other names for some.
+    static const QList<QStringList> others{{"background", "bg", "color0"}, {"foreground", "fg", "color7"},
+                                           {"red", "color1"}, {"green", "color2"}, {"yellow", "color3"},
+                                           {"selection", "selection_background", "lighter_background", "background"},
+                                           {"accent", "foreground"}};
+    for (const auto &names : others)
+        for (const auto &name : names)
+            if (found.contains(name) && !found.contains(names.first())) found.insert(names.first(), found.value(name));
     if (!found.contains("background") || !found.contains("foreground"))
         return colors;
-    found.insert("selection", found.value("selection", found.value("lighter_background", found.value("background"))));
-    found.insert("accent", found.value("accent", found.value("foreground")));
     return found;
+}
+
+int Theme::readTextSize(const QString &path) {
+    QFile file(path);
+    if (!QFileInfo::exists(path) || !file.open(QIODevice::ReadOnly)) return 0;
+    static const QRegularExpression size(R"re(^\s*\[font\][^\[]*^\s*base-size\s*=\s*(\d+))re", QRegularExpression::MultilineOption);
+    return size.match(QString::fromUtf8(file.readAll())).captured(1).toInt();
 }
 
 // Black or white, whichever reads on the accent (WCAG relative luminance).
@@ -105,7 +135,8 @@ void Theme::reload() {
     while (!QFileInfo::exists(ancestor) && ancestor != "/")
         ancestor = QFileInfo(ancestor).absolutePath();
     QStringList candidates{ancestor, QFileInfo(ancestor).absolutePath(), m_directory,
-                           m_directory + "/theme", m_directory + "/theme/colors.toml"};
+                           m_directory + "/theme", m_directory + "/theme/colors.toml",
+                           m_config, m_config + "/shell.toml"};
     candidates.removeDuplicates();
     for (const auto &path : candidates)
         if (QFileInfo::exists(path))
@@ -113,9 +144,13 @@ void Theme::reload() {
 
     const auto colors = readColors(m_directory + "/theme/colors.toml");
     const QString wallpaper = QFileInfo(m_directory + "/background").canonicalFilePath();
-    if (colors != m_colors || wallpaper != m_wallpaper) {
+    // Yours over the theme's, as Omarchy has it.
+    const int size = readTextSize(m_config + "/shell.toml"), themes = readTextSize(m_directory + "/theme/shell.toml");
+    const qreal textScale = (size ? size : themes ? themes : 12) / 12.0;
+    if (colors != m_colors || wallpaper != m_wallpaper || textScale != m_textScale) {
         m_colors = colors;
         m_wallpaper = wallpaper;
+        m_textScale = textScale;
         emit changed();
     }
 }

@@ -32,6 +32,7 @@
 #include "instance.h"
 #include "key.h"
 #include "library.h"
+#include "look.h"
 #include "model.h"
 #include "noeis.h"
 #include "portalfilepicker.h"
@@ -126,7 +127,7 @@ struct PicturesFactory : QQmlNetworkAccessManagerFactory {
 static int smallWindow(QGuiApplication &app, const QString &name, Transport &transport, Library &library, Theme &theme, const QString &words) {
     {
         Instance instance(Instance::defaultName("nightstand-" + name));
-        instance.listen();
+        if (!Look::asked()) instance.listen();
         const bool recalling = name == "recall";
         std::unique_ptr<QObject> asked(recalling ? static_cast<QObject *>(new Recall(&transport, &library)) : new Evening(&library));
         QQmlApplicationEngine engine;
@@ -135,6 +136,7 @@ static int smallWindow(QGuiApplication &app, const QString &name, Transport &tra
         engine.load(QUrl(recalling ? "qrc:/Recall.qml" : "qrc:/Evening.qml"));
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
         if (!window) return 1;
+        Look::at(window);
         QObject::connect(&instance, &Instance::asked, window, &QWindow::close);
 
         Hands hands(window, &library, recalling ? "hyprctl" : "");
@@ -195,13 +197,9 @@ int main(int argc, char *argv[]) {
     else
         for (const auto &file : arguments)
             asked.append(QFileInfo(file).absoluteFilePath());
-    if (headless) {
-    } else if (small) {
-        if (Instance::handOff({}, Instance::defaultName("nightstand-" + command))) return 0;
-    } else {
-        if (Instance::handOff(asked)) return 0;
-        QtWebEngineQuick::initialize();
-    }
+    // Only being looked at, it leaves the window already up alone.
+    if (!headless && !Look::asked() && Instance::handOff(small ? QStringList() : asked, Instance::defaultName(small ? "nightstand-" + command : "nightstand"))) return 0;
+    if (!headless && !small) QtWebEngineQuick::initialize();
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("nightstand");
@@ -225,7 +223,7 @@ int main(int argc, char *argv[]) {
     if (small) return smallWindow(app, command, noeis, library, theme, arguments.join(' '));
 
     Instance instance;
-    instance.listen();
+    if (!Look::asked()) instance.listen();
     Sky sky;
     PortalFilePicker picker;
     Reader reader(&noeis, &library, &picker);
@@ -247,6 +245,7 @@ int main(int argc, char *argv[]) {
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().value(0));
     if (!window)
         return 1;
+    Look::at(window);
 
     // Retire this window when the panel signs out or changes connection.
     const auto retire = [&] {
@@ -270,7 +269,7 @@ int main(int argc, char *argv[]) {
 
     // Full screen is reading undisturbed, however you came to it. Starting puts
     // back what a crash there left.
-    auto hush = [hushed = true](bool on) mutable {
+    auto hush = [hushed = !Look::asked()](bool on) mutable {
         if (on == std::exchange(hushed, on)) return;
         QFile script(":/quiet.sh");
         if (script.open(QIODevice::ReadOnly)) QProcess::startDetached("bash", {"-c", script.readAll(), "quiet", on ? "on" : "off"});

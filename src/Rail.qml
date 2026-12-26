@@ -32,7 +32,7 @@ Item {
         y: rail.through * (parent.height - height)
         width: 7
         height: 24
-        radius: 4
+        radius: Math.min(4, theme.radius)
         color: theme.accent
     }
     MouseArea {
@@ -74,7 +74,7 @@ Item {
             text: rail.minutes ? qsTr("%1 min left").arg(rail.minutes) : "< " + qsTr("%1 min left").arg(1)
             textFormat: Text.PlainText
             opacity: 0.62
-            font.pixelSize: 12
+            font.pixelSize: 12 * theme.textScale
         }
     }
 }

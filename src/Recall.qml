@@ -17,7 +17,7 @@ Small {
         words.selectAll()
     }
 
-    TextField {
+    Field {
         id: words
         anchors.top: parent.top
         anchors.left: parent.left
@@ -83,14 +83,14 @@ Small {
                     wrapMode: Text.Wrap
                     maximumLineCount: row.ListView.isCurrentItem ? 8 : 2
                     font.family: "Noto Serif"
-                    font.pixelSize: 16
+                    font.pixelSize: 16 * theme.textScale
                     lineHeight: 1.3
                 }
                 Line { text: row.modelData.note; color: theme.accent }
                 Line {
                     text: [row.modelData.title, row.modelData.when].filter(part => part).join("  ·  ")
                     opacity: 0.62
-                    font.pixelSize: 12
+                    font.pixelSize: 12 * theme.textScale
                 }
             }
             MouseArea {
@@ -107,7 +107,7 @@ Small {
         text: recall.ready ? qsTr("Nothing you keep says that.") : qsTr("Opening…")
         opacity: 0.62
     }
-    TextField {
+    Field {
         id: why
         readonly property string keeping: win.heard || words.text.trim()
         anchors.bottom: keys.top
@@ -127,7 +127,7 @@ Small {
         anchors.margins: 16
         text: "Enter  " + qsTr("Paste it with its source") + "      Ctrl+Enter  " + qsTr("Open") + "      Ctrl+P  " + qsTr("Copy as a picture")
         opacity: 0.5
-        font.pixelSize: 12
+        font.pixelSize: 12 * theme.textScale
     }
 
     // The passage as a picture in your theme, drawn where the window does not reach.
