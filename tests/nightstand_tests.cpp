@@ -1356,6 +1356,11 @@ private slots:
         noeis.signedIn = false;
         QCOMPARE(run({"next"}, out, err), 1);
         QVERIFY(err.contains("Connect"));
+        QVERIFY(Cli::handles({"--version"}) && Cli::handles({"--nonsense"}));  // never taken for a file to open
+        QCOMPARE(run({"--version"}, out, err), 0);
+        QCOMPARE(run({"--help"}, out, err), 0);
+        QVERIFY(out.contains("Usage: nightstand"));
+        QCOMPARE(run({"--nonsense"}, out, err), 1);
     }
 
     void theSkillInstalls() {

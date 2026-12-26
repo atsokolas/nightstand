@@ -19,7 +19,8 @@ namespace Cli {
 
 bool handles(const QStringList &arguments) {
     static const QStringList commands{"next", "keep", "gather", "import", "fortune", "skill"};
-    return commands.contains(arguments.value(0)) || (arguments.value(0) == "recall" && arguments.contains("--json"));
+    // An option is never a file to open, so it is answered here too.
+    return commands.contains(arguments.value(0)) || arguments.value(0).startsWith('-') || (arguments.value(0) == "recall" && arguments.contains("--json"));
 }
 
 static QString tr(const char *text) { return QCoreApplication::translate("Cli", text); }
@@ -153,11 +154,17 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
                        {"text", "The passage to keep.", "text"},
                        {"note", "A note beside it.", "note"},
                        {"page", "The page it is on.", "page"}});
+    parser.addVersionOption();
+    parser.addHelpOption();
     parser.parse(arguments);
     const QStringList positional = parser.positionalArguments();
     const QString command = positional.value(0);
     const bool asJson = parser.isSet("json");
 
+    if (parser.isSet("version")) {
+        out << QCoreApplication::applicationName() << " " << QCoreApplication::applicationVersion() << "\n";
+        return 0;
+    }
     if (command == "skill")
         return positional.value(1) == "install" ? installSkill(out, err) : fail(err, QStringLiteral("Usage: nightstand skill install"));
     if (command == "next") return next(asJson, transport, library, out, err);
@@ -166,7 +173,10 @@ int run(const QStringList &arguments, Transport &transport, Library &library, QT
     if (command == "fortune") return fortune(library, out);
     if (command == "gather") return gather(transport, library, out);
     if (command == "keep") return keep(parser, asJson, library, out, err);
-    return fail(err, QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | import [path] | fortune | skill install"));
+    const QString usage = QStringLiteral("Usage: nightstand [open [file] | read <piece> [passage] | desk | quiet | evening | recall [words]] | next | keep | gather | import [path] | fortune | skill install");
+    if (!parser.isSet("help")) return fail(err, usage);
+    out << usage << "\n";
+    return 0;
 }
 
 }
